@@ -7,10 +7,12 @@ Exportar (solo fontTools):
         → hojas/<familia>.svg, una por familia de glifos
 
 Plantilla del set semilla (solo fontTools; ver docs/set-semilla.md):
-    python pipeline/scripts/11_hojas.py semilla [FUENTE.otf] [--vacias]
+    python pipeline/scripts/11_hojas.py semilla [FUENTE.otf] [--vacias] [--sugerencia]
         → hojas/semilla/S01-controles.svg … S14-especiales.svg con los glifos del maestro, o
           template/semilla/… con --vacias (celdas vacías para dibujar desde cero; si hay
-          fuente, las referencias salen en gris). Se importan igual que las hojas de familia.
+          fuente, las referencias salen en gris). Con --sugerencia los glifos de la fuente
+          van en gris y la celda editable queda vacía, para redibujarlos encima. Se importan
+          igual que las hojas de familia.
 
 Importar (con el Python de FontForge):
     python pipeline/scripts/ff.py 11_hojas.py importar [--sin-acentos] [--conservar-ancho] [hojas/arcos.svg ...]
@@ -231,10 +233,11 @@ def ancho_tipico(g):
     return 520
 
 
-def semilla(font_path, vacias, destino):
+def semilla(font_path, vacias, destino, sugerencia=False):
     """Hojas del set semilla para dibujar en Affinity. Con una fuente, sus glifos
     aparecen para corregirlos (y como referencia en gris); con `vacias`, las
-    celdas editables quedan vacías para dibujar desde cero."""
+    celdas editables quedan vacías para dibujar desde cero; con `sugerencia`, los
+    glifos de la fuente salen en gris y las celdas editables también quedan vacías."""
     glyphs, adv, cmap_rev = {}, {}, {}
     if font_path and Path(font_path).exists():
         from fontTools.ttLib import TTFont
@@ -250,18 +253,22 @@ def semilla(font_path, vacias, destino):
     FAMILIAS.update(FAMILIAS_SEMILLA)
     destino = Path(destino)
     destino.mkdir(parents=True, exist_ok=True)
-    manifest = {"semilla": True, "fuente": Path(font_path).name if font_path else None,
+    manifest = {"semilla": True, "sugerencia": sugerencia,
+                "fuente": Path(font_path).name if font_path else None,
                 "familias": {}, "anchos": {}}
     for fam, spec in FAMILIAS_SEMILLA.items():
         anchos = {g: adv.get(g) or ancho_tipico(g) for g in spec["glifos"]}
         adv_h = {**adv, **anchos}
-        visibles = {g: cs for g, cs in glyphs.items() if not (vacias and g in spec["glifos"])}
+        grises = set(spec["glifos"]) & set(glyphs) if sugerencia else set()
+        visibles = {g: cs for g, cs in glyphs.items()
+                    if not ((vacias or sugerencia) and g in spec["glifos"])}
         hashes = escribir_hoja(fam, visibles, adv_h, cmap_rev, guias, destino / f"{fam}.svg",
-                               titulo=f"set semilla · {fam}")
+                               titulo=f"set semilla · {fam}", grises=grises)
         manifest["familias"][fam] = hashes
         manifest["anchos"].update(anchos)
         print(f"{C.rel(destino / (fam + '.svg'))}: {len(spec['glifos'])} glifos"
-              + (" (celdas vacías)" if vacias else ""))
+              + (" (sugerencia en gris)" if sugerencia else
+                 " (celdas vacías)" if vacias else ""))
     (destino / "manifiesto.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
@@ -318,8 +325,12 @@ def guias_de(glyphs):
     return guias
 
 
-def escribir_hoja(familia, glyphs, adv, cmap_rev, guias, destino, titulo=None):
-    """Escribe una hoja de familia y devuelve la huella de sus glifos editables."""
+def escribir_hoja(familia, glyphs, adv, cmap_rev, guias, destino, titulo=None, grises=()):
+    """Escribe una hoja de familia y devuelve la huella de sus glifos editables.
+
+    `grises`: glifos que se dibujan en gris como sugerencia y no como glifo editable.
+    """
+    grises = set(grises)
     if True:
         cells, W, H = layout(familia, adv)
         (ax, ay), (bx, by) = marks(W, H)
@@ -362,14 +373,14 @@ def escribir_hoja(familia, glyphs, adv, cmap_rev, guias, destino, titulo=None):
         # referencias en gris
         out.append(f'<g id="referencia" fill="{GRIS}">')
         for g, ref, x0, by_, w in cells:
-            if ref and g in glyphs:
+            if (ref or g in grises) and g in glyphs:
                 out.append(f'<path id="ref-{g}" d="{to_d(glyphs[g], lambda x, y: (x0 + x, by_ - y))}"/>')
         out.append("</g>")
         # glifos editables: un grupo por glifo
         out.append('<g id="glifos" fill="#000000">')
         hashes = {}
         for g, ref, x0, by_, w in cells:
-            if ref or g not in glyphs:
+            if ref or g in grises or g not in glyphs:
                 continue
             out.append(f'<g id="{g}"><path d="{to_d(glyphs[g], lambda x, y: (x0 + x, by_ - y))}"/></g>')
             hashes[g] = signature(glyphs[g])
@@ -640,11 +651,12 @@ def main():
     if sys.argv[1] == "semilla":
         args = [a for a in sys.argv[2:] if not a.startswith("--")]
         vacias = "--vacias" in sys.argv
+        sugerencia = "--sugerencia" in sys.argv
         default = C.ROOT / "fonts" / f"{C.FAMILY}-{C.STYLE}.otf"
         src = Path(args[0]) if args else (default if default.exists() else
                                           (C.ESTABLE_OTF if C.ESTABLE_OTF.exists() else None))
-        destino = C.ROOT / ("template" if vacias else "hojas") / "semilla"
-        semilla(src, vacias, destino)
+        destino = C.ROOT / ("template" if (vacias or sugerencia) else "hojas") / "semilla"
+        semilla(src, vacias, destino, sugerencia)
         return
     if sys.argv[1] == "exportar":
         default = C.ROOT / "fonts" / f"{C.FAMILY}-{C.STYLE}.otf"
