@@ -8,6 +8,8 @@ En `proyecto.py`: `DRAWN = "semilla"` → `mise run plantilla` genera las hojas 
 
 `mise run plantilla-semilla` → `template/semilla/S01-controles.svg` … `S14-especiales.svg`: una hoja por grupo del set semilla, con celdas vacías, guías (línea base, altura de x, mayúsculas, ascendentes, descendentes y sobresaltos), etiquetas y las dos marcas de registro. Si el proyecto ya tiene fuente, las letras de control aparecen en gris como referencia.
 
+Con `python pipeline/scripts/11_hojas.py semilla <fuente.otf> --sugerencia` cada glifo de esa fuente sale **en gris dentro de su celda** y la celda editable queda vacía: sirve para redibujar a mano sobre una sugerencia del motor (la de `mise run completar` o la de una fuente propia anterior). Se importa igual que las demás hojas: el gris es referencia y se ignora.
+
 1. **File › Open** → `template/semilla/S01-controles.svg`. Dibuja n, o, H, O dentro de su celda, con formas rellenas (si usas línea: **Layer › Expand Stroke**). No muevas los cuadros negros de las esquinas.
 2. **File › Export › SVG**, preset **SVG (for export)**, **Rasterise: Nothing**, encima del mismo archivo (o con sufijo: `S01-controles-iteracion-2.svg`).
 3. Rama `importar/semilla` y push: GitHub Actions importa cada glifo al maestro (lo crea si no existe, y crea el maestro si el proyecto es nuevo), compila y genera las pruebas. En local: `python pipeline/scripts/ff.py 11_hojas.py importar template/semilla/S01-controles.svg`.

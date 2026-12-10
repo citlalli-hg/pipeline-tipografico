@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-10 — Sugerencia en gris en la plantilla del set semilla
+
+- `11_hojas.py semilla [FUENTE.otf] --sugerencia`: cada glifo de la fuente sale **en gris dentro de su celda** y la celda editable queda vacía (`template/semilla/`), para redibujar a mano sobre la sugerencia del motor. Sin el flag nada cambia; la importación ignora el gris, igual que las referencias de control.
+- `docs/set-semilla.md`: cómo se genera y para qué sirve.
+
 ## 2026-11-08 — Plantilla SVG del set semilla
 
 - `11_hojas.py semilla [--vacias]` (`mise run plantilla-semilla`, `mise run hojas-semilla`): 14 hojas del set semilla para Affinity, vacías (`template/semilla/`) o con los glifos del maestro (`hojas/semilla/`). Se importan como las hojas de familia; si el glifo o el maestro no existen, se crean. Las celdas usan los anchos guardados en el manifiesto de cada carpeta.
