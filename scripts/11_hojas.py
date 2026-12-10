@@ -261,7 +261,7 @@ def semilla(font_path, vacias, destino, sugerencia=False):
         adv_h = {**adv, **anchos}
         grises = set(spec["glifos"]) & set(glyphs) if sugerencia else set()
         visibles = {g: cs for g, cs in glyphs.items()
-                    if not ((vacias or sugerencia) and g in spec["glifos"])}
+                    if not (vacias and not sugerencia and g in spec["glifos"])}
         hashes = escribir_hoja(fam, visibles, adv_h, cmap_rev, guias, destino / f"{fam}.svg",
                                titulo=f"set semilla · {fam}", grises=grises)
         manifest["familias"][fam] = hashes
