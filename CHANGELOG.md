@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-14 — Hojas en puntos
+
+- `11_hojas.py` escribe las hojas con `width`/`height` en **pt** (antes en px): Affinity las abre en puntos y **1 unidad de fuente = 1 pt**, así que las medidas que se leen en Affinity (asta, filete, anchos) son las mismas que en el maestro (UPM 1000). La importación no cambia: las marcas de registro calibran la escala, sean px o pt.
+
 ## 2026-12-10 — Sugerencia en gris en la plantilla del set semilla
 
 - `11_hojas.py semilla [FUENTE.otf] --sugerencia`: cada glifo de la fuente sale **en gris dentro de su celda** y la celda editable queda vacía (`template/semilla/`), para redibujar a mano sobre la sugerencia del motor. Sin el flag nada cambia; la importación ignora el gris, igual que las referencias de control.

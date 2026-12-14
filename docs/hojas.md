@@ -2,6 +2,8 @@
 
 Las hojas agrupan los glifos que comparten estructura, para corregirlos juntos y comparar peso, sobresaltos y ritmo mientras dibujas (Cheng, *Designing Type*). El maestro sigue siendo `sources/<slug>.sfd`: lo que corrijas en Affinity vuelve a él por script.
 
+**Unidades:** las hojas están en puntos y 1 unidad de fuente = 1 pt (UPM 1000). Si una hoja abre en otra unidad, cámbiala en File › Document Setup › Units › Points; la importación no depende de la unidad porque se calibra con las marcas de registro.
+
 | Hoja | Glifos | Referencia (gris) |
 | --- | --- | --- |
 | 01-redondas | o c e s | n |

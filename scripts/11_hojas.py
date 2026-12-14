@@ -334,7 +334,7 @@ def escribir_hoja(familia, glyphs, adv, cmap_rev, guias, destino, titulo=None, g
     if True:
         cells, W, H = layout(familia, adv)
         (ax, ay), (bx, by) = marks(W, H)
-        out = [f'<svg xmlns="{SVG_NS}" width="{W}px" height="{H}px" viewBox="0 0 {W} {H}">',
+        out = [f'<svg xmlns="{SVG_NS}" width="{W}pt" height="{H}pt" viewBox="0 0 {W} {H}">',
                f'<title>{C.FAMILY} · {escape(titulo or familia)}</title>',
                f'<rect id="fondo" x="0" y="0" width="{W}" height="{H}" fill="none" stroke="none"/>']
         # guías: solo trazo
