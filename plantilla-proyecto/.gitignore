@@ -17,3 +17,6 @@ __pycache__/
 .ffdeps/
 .DS_Store
 Thumbs.db
+
+# Archivos de trabajo de Affinity: el SVG es la fuente
+*.afdesign
