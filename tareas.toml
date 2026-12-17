@@ -90,3 +90,11 @@ run = "python pipeline/scripts/05_pruebas.py"
 [qa]
 description = "Etapa 9: revisión técnica con Font Bakery"
 run = "python pipeline/scripts/qa.py"
+
+[correcciones]
+description = "Hoja de corrección con los glifos indicados (correcciones/<ronda>/); ej.: mise run correcciones a t f -- --notas notas.json"
+run = "python pipeline/scripts/14_correcciones.py generar"
+
+[propagar]
+description = "Copia a las hojas semilla los glifos que cambiaste en la ronda de corrección abierta (--simular, --forzar)"
+run = "python pipeline/scripts/14_correcciones.py propagar"
