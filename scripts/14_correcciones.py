@@ -364,11 +364,12 @@ def propagar(nombre=None, forzar=False, simular=False):
                f"{datetime.datetime.now().isoformat(timespec='seconds')} · escala de Affinity ×{escala:.3f}", "",
                "| Glifo | Resultado |", "| --- | --- |"] + [f"| {g} | {e} |" for g, e in filas]
     (carpeta / "propagacion.md").write_text("\n".join(informe) + "\n", encoding="utf-8")
-    if not conflictos:
+    if aplicados and not conflictos:
         man["aplicada"] = {"fecha": datetime.date.today().isoformat(), "glifos": aplicados}
         (carpeta / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{len(aplicados)} glifos propagados · informe en {C.rel(carpeta / 'propagacion.md')}"
-          + (f" · {len(conflictos)} en conflicto (la ronda sigue abierta)" if conflictos else ""))
+          + (f" · {len(conflictos)} en conflicto (la ronda sigue abierta)" if conflictos else "")
+          + (" · nada cambió en la hoja de corrección: la ronda sigue abierta" if not aplicados and not conflictos else ""))
 
 
 def main():

@@ -6,6 +6,7 @@ Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabo
 
 - `14_correcciones.py generar … --sugerencia CARPETA`: la silueta corregida de cada glifo va encima en rojo claro, solo contorno (capa `sugerencia-correccion`, que se ignora al propagar). `CARPETA` tiene hojas con el mismo nombre y formato que las de origen. Sin la opción nada cambia.
 - Las hojas de corrección dibujan glifos y referencias con relleno par-impar (`fill-rule="evenodd"`), como Affinity: los contornos que vienen de sus SVG pueden tener cualquier sentido y, si no, una contraforma podía verse rellena.
+- `propagar` ya no cierra una ronda en la que no cambió ningún glifo (por ejemplo, si se corre antes de corregir): la ronda sigue abierta.
 
 ## 2026-12-16 — Hojas de corrección a mano
 
