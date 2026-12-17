@@ -2,9 +2,13 @@
 
 Generar (solo fontTools):
     python pipeline/scripts/14_correcciones.py generar a t f r [--ronda NOMBRE] [--notas notas.json]
+                                                               [--sugerencia CARPETA]
         → correcciones/<ronda>/C01-correcciones.svg (+ manifiesto.json) con los glifos pedidos,
           copiados de las hojas semilla (o de las hojas de familia), con sus guías, las
           referencias de control en gris y, si se da --notas, una capa de notas y marcas.
+          Con --sugerencia, la silueta corregida de cada glifo va encima en rojo (solo
+          contorno): CARPETA tiene hojas con el mismo nombre y formato que las de origen
+          (por ejemplo, una copia de hojas/semilla/ con las correcciones propuestas).
 
 Propagar (solo fontTools):
     python pipeline/scripts/14_correcciones.py propagar [RONDA] [--forzar] [--simular]
@@ -37,6 +41,7 @@ CORRECCIONES = C.ROOT / "correcciones"
 SEMILLA = C.ROOT / "hojas" / "semilla"
 HOJA = "C01-correcciones"
 NOTA = "#E2231A"
+SUGERENCIA = "#FF5A5A"     # claro a propósito: un trazo oscuro sin relleno hace que 11_hojas avise
 
 
 # --- Dónde vive cada glifo ---------------------------------------------------------------
@@ -140,7 +145,20 @@ def _capa_notas(ruta, cells, notas):
     ruta.write_text(svg.replace("</svg>", "\n".join(out) + "</svg>", 1), encoding="utf-8")
 
 
-def generar(glifos, ronda=None, notas=None):
+def _capa_sugerencia(ruta, cells, sugerencias):
+    """Silueta propuesta de cada glifo, solo contorno en rojo (sin relleno: no se importa)."""
+    out = [f'<g id="sugerencia-correccion" fill="none" stroke="{SUGERENCIA}" stroke-width="3">']
+    for g, ref, x0, by_, w in cells:
+        cs = sugerencias.get(g)
+        if ref or not cs:
+            continue
+        out.append(f'<path id="sugerencia-{g}" d="{H.to_d(cs, lambda x, y: (x0 + x, by_ - y))}"/>')
+    out.append("</g>")
+    svg = ruta.read_text(encoding="utf-8")
+    ruta.write_text(svg.replace("</svg>", "\n".join(out) + "</svg>", 1), encoding="utf-8")
+
+
+def generar(glifos, ronda=None, notas=None, sugerencia=None):
     org = origenes()
     faltan = [g for g in glifos if g not in org]
     if faltan:
@@ -171,17 +189,35 @@ def generar(glifos, ronda=None, notas=None):
     hoja = destino / f"{HOJA}.svg"
     huellas = H.escribir_hoja(HOJA, contornos, adv, {}, H.guias_de(contornos), hoja,
                               titulo=f"correcciones · {ronda}")
+    # los contornos que vienen de Affinity pueden tener cualquier sentido: par-impar, como en Affinity
+    hoja.write_text(hoja.read_text(encoding="utf-8").replace('<g id="glifos" fill="#000000">',
+                    '<g id="glifos" fill="#000000" fill-rule="evenodd">', 1)
+                    .replace(f'<g id="referencia" fill="{H.GRIS}">',
+                             f'<g id="referencia" fill="{H.GRIS}" fill-rule="evenodd">', 1), encoding="utf-8")
     notas = notas or {}
+    cells, _, _ = H.layout(HOJA, adv)
+    sugerencias = {}
+    if sugerencia:
+        for g in glifos:
+            ruta, fam, anchos = org[g]
+            alt = Path(sugerencia) / ruta.name
+            if not alt.exists():
+                print(f"aviso: sin sugerencia para {g} (no existe {alt})")
+                continue
+            cs = leer(alt, fam, anchos_de(ruta, anchos)).get(g) or []
+            if cs and not H.same(cs, origen[g]["huella"]):
+                sugerencias[g] = cs
+        _capa_sugerencia(hoja, cells, sugerencias)
     if notas:
-        cells, _, _ = H.layout(HOJA, adv)
         _capa_notas(hoja, cells, notas)
     manifest = {"correccion": True, "ronda": ronda, "creada": datetime.datetime.now().isoformat(timespec="seconds"),
                 "familias_extra": {HOJA: spec}, "familias": {HOJA: huellas},
                 "anchos": {g: adv[g] for g in spec["glifos"] + spec["ref"] if g in adv},
-                "origen": origen, "notas": notas, "aplicada": None}
+                "origen": origen, "notas": notas, "sugerencia": sorted(sugerencias), "aplicada": None}
     (destino / "manifiesto.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{C.rel(hoja)}: {len(glifos)} glifos ({' '.join(glifos)})"
-          + (f", referencia {' '.join(spec['ref'])}" if spec["ref"] else ""))
+          + (f", referencia {' '.join(spec['ref'])}" if spec["ref"] else "")
+          + (f", sugerencia en rojo: {' '.join(sorted(sugerencias))}" if sugerencias else ""))
     print("Ábrela en Affinity (File › Open), corrige y exporta encima (File › Export › SVG).")
 
 
@@ -351,10 +387,12 @@ def main():
     if sys.argv[1] == "generar":
         ronda = opcion("--ronda")
         notas = opcion("--notas")
+        sugerencia = opcion("--sugerencia")
         glifos = [a for a in args if not a.startswith("--")]
         if not glifos:
             sys.exit("indica los glifos: … generar a t f r")
-        generar(glifos, ronda, json.loads(Path(notas).read_text(encoding="utf-8")) if notas else None)
+        generar(glifos, ronda, json.loads(Path(notas).read_text(encoding="utf-8")) if notas else None,
+                sugerencia)
     else:
         nombres = [a for a in args if not a.startswith("--")]
         propagar(nombres[0] if nombres else None, forzar="--forzar" in args, simular="--simular" in args)
