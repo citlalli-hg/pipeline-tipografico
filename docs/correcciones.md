@@ -50,6 +50,16 @@ Si hay conflictos, la ronda queda abierta; las demás letras sí se copian.
 - `lineas`: `[y, etiqueta]` — línea horizontal punteada a la altura `y` (unidades de fuente).
 - `marcas`: `[x1, y1, x2, y2, etiqueta]` — segmento en unidades del glifo (origen en la celda).
 
+## Sugerencia en rojo
+
+Con `--sugerencia CARPETA`, cada glifo lleva encima su **silueta corregida en rojo**, solo contorno, como guía para dibujar: tú decides cuánto seguirla. `CARPETA` tiene hojas con el mismo nombre y formato que las de origen; normalmente, una copia de `hojas/semilla/` a la que se aplicaron las correcciones propuestas:
+
+```
+mise run correcciones a t f r -- --notas notas.json --sugerencia propuestas/
+```
+
+Solo se dibuja la sugerencia de los glifos que de verdad cambian. La capa `sugerencia-correccion` se ignora al propagar; puedes ocultarla o borrarla en Affinity.
+
 ## Archivos de Affinity
 
 El SVG es la fuente. Los `.afdesign` son archivos de trabajo locales y no van al repo (`.gitignore`); nunca exportes desde un `.afdesign` viejo encima de una hoja: pisarías las correcciones que llegaron después.
