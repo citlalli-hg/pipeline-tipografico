@@ -22,7 +22,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.feaLib.builder import addOpenTypeFeatures
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
@@ -198,7 +198,7 @@ def save(f, features):
     fb.setupPost()
     FEA.parent.mkdir(exist_ok=True)
     FEA.write_text(features, encoding="utf-8")
-    addOpenTypeFeaturesFromString(fb.font, features)
+    addOpenTypeFeatures(fb.font, str(FEA))      # desde el archivo: resuelve include(kern.fea)
     OUT.parent.mkdir(exist_ok=True)
     fb.save(str(OUT))
 
