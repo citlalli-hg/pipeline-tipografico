@@ -59,16 +59,17 @@ def _tocan(a, b):
 
 
 def grupos(cs):
-    """Piezas sueltas de un glifo: [índices de un exterior y sus contraformas]."""
-    signo = [_area(c) for c in cs]
-    ext = [i for i in range(len(cs)) if signo[i] > 0]
+    """Piezas sueltas de un glifo: [índices de un exterior y sus contraformas]. El sentido de los
+    contornos no cuenta: en las hojas a mano varía."""
+    fondo = [sum(i != j and _dentro(c, d) for j, d in enumerate(cs)) for i, c in enumerate(cs)]
+    ext = [i for i in range(len(cs)) if fondo[i] % 2 == 0]
     out = {i: [i] for i in ext}
     for j in range(len(cs)):
-        if signo[j] <= 0:
+        if j not in out:
             padres = [i for i in ext if _dentro(cs[j], cs[i])]
             if not padres:
                 return [list(range(len(cs)))]
-            out[min(padres, key=lambda i: signo[i])].append(j)
+            out[min(padres, key=lambda i: abs(_area(cs[i])))].append(j)
     return list(out.values())
 
 
@@ -85,8 +86,12 @@ def pesar(cs, s0, s1, ancho):
         return []
     gs = grupos(cs)
     if len(gs) > 1 and not any(_tocan(cs[a[0]], cs[b[0]]) for i, a in enumerate(gs) for b in gs[i + 1:]):
-        gs = [list(range(len(cs)))]
+        # los puntos (i, j, ¡, :) van aparte para seguir siendo círculos; el resto, junto
+        puntos = [g for g in gs if _es_disco([cs[i] for i in g], s0)]
+        resto = [i for i in range(len(cs)) if not any(i in g for g in puntos)]
+        gs = ([resto] if resto else []) + puntos
     x0 = H.bounds(cs)[0]
+    discos = {}
     out = [None] * len(cs)
     for g in gs:
         pz = [cs[i] for i in g]
@@ -106,7 +111,9 @@ def pesar(cs, s0, s1, ancho):
             nuevo = [[(op, tuple((x + dx, y) for x, y in a)) for op, a in c] for c in F.propuesta(pz, s0, s1, ancho)]
         for i, c in zip(g, nuevo):
             out[i] = c
-    return a_su_altura(cs, out)
+            if _es_disco(pz, s0):
+                discos[i] = c
+    return [discos.get(i, c) for i, c in enumerate(a_su_altura(cs, out))]
 
 
 def a_su_altura(cs, nuevo):
