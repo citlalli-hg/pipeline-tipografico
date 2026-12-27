@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Correcciones de un maestro
+
+- `14_correcciones.py generar … --maestro Bold`: la ronda corrige las hojas de ese maestro (`hojas/familia/Bold/`) en vez de las semillas, y `propagar` las devuelve ahí. Con `--propuesta` la hoja lleva un dibujo propuesto en negro y la silueta sugerida en rojo. Sin esas opciones nada cambia.
+
 ## 2026-12-27 — Lados por peso
 
 - `17_microtipografia.py`: la cascada de la prueba en pantalla usa frases enteras; antes cortaba el texto a media palabra.

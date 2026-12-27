@@ -6,6 +6,12 @@ Generar (solo fontTools):
           copiados de las hojas semilla (o de las hojas de familia), con sus guías, las
           referencias de control en gris y, si se da --notas, una capa de notas y marcas.
 
+    … generar n o c --maestro Bold [--propuesta propuesta.json]
+        → la ronda corrige las hojas de ese maestro (hojas/familia/Bold/) en vez de las semillas.
+          Con --propuesta, el negro de la hoja es el dibujo propuesto ("dibujos") y encima va en
+          rojo, sin relleno, la silueta sugerida ("siluetas"): {"dibujos": {glifo: contornos}, …}.
+          Lo que se deje igual también se propaga: el negro es ya un cambio frente a su origen.
+
 Propagar (solo fontTools):
     python pipeline/scripts/14_correcciones.py propagar [RONDA] [--forzar] [--simular]
         → copia a su hoja de origen (hojas/semilla/… u hojas/…) cada glifo que cambió en la
@@ -46,10 +52,16 @@ def _manifiesto(carpeta):
     return json.loads(m.read_text(encoding="utf-8")) if m.exists() else None
 
 
-def origenes():
-    """{glifo: (ruta de la hoja, familia, anchos)} para las hojas semilla y las de familia."""
+def origenes(maestro=None):
+    """{glifo: (ruta de la hoja, familia, anchos)} para las hojas semilla y las de familia, o para
+    las de un maestro extremo (hojas/familia/<maestro>/)."""
     out = {}
-    for carpeta, familias in ((H.HOJAS, H.FAMILIAS), (SEMILLA, H.FAMILIAS_SEMILLA)):
+    carpetas = ((H.HOJAS, H.FAMILIAS), (SEMILLA, H.FAMILIAS_SEMILLA))
+    if maestro:
+        carpetas = ((H.HOJAS / "familia" / maestro, H.FAMILIAS_SEMILLA),)
+        if not _manifiesto(carpetas[0][0]):
+            sys.exit(f"no hay hojas de {maestro} en {C.rel(carpetas[0][0])}: corre `mise run publicar-hojas`")
+    for carpeta, familias in carpetas:
         man = _manifiesto(carpeta)
         if not man:
             continue
@@ -140,8 +152,25 @@ def _capa_notas(ruta, cells, notas):
     ruta.write_text(svg.replace("</svg>", "\n".join(out) + "</svg>", 1), encoding="utf-8")
 
 
-def generar(glifos, ronda=None, notas=None):
-    org = origenes()
+def _contornos(json_):
+    """Contornos leídos de JSON, con la misma forma que los de las hojas."""
+    return [[(op, tuple(tuple(q) for q in a)) for op, a in c] for c in json_]
+
+
+def _capa_siluetas(ruta, cells, siluetas):
+    """Añade la silueta sugerida de cada glifo, en rojo y sin relleno: no se importa."""
+    out = [f'<g id="sugerencia" fill="none" stroke="{NOTA}" stroke-width="4">']
+    for g, ref, x0, by_, _ in cells:
+        if not ref and siluetas.get(g):
+            d = H.to_d(_contornos(siluetas[g]), lambda x, y: (x0 + x, by_ - y))  # noqa: B023
+            out.append(f'<path id="sugerencia-{g}" d="{d}"/>')
+    svg = ruta.read_text(encoding="utf-8")
+    ruta.write_text(svg.replace("</svg>", "\n".join(out) + "</g></svg>", 1), encoding="utf-8")
+
+
+def generar(glifos, ronda=None, notas=None, maestro=None, propuesta=None):
+    propuesta = propuesta or {}
+    org = origenes(maestro)
     faltan = [g for g in glifos if g not in org]
     if faltan:
         sys.exit("no encuentro en hojas/semilla/ ni en hojas/: " + " ".join(faltan))
@@ -153,7 +182,9 @@ def generar(glifos, ronda=None, notas=None):
         cs = leer(ruta, fam, a).get(g) or []
         if not cs:
             print(f"aviso: {g} está vacío en {C.rel(ruta)}")
-        contornos[g] = cs
+        contornos[g] = _contornos(propuesta["dibujos"][g]) if g in propuesta.get("dibujos", {}) else cs
+        if contornos[g]:                               # la celda siempre cabe el dibujo propuesto
+            adv[g] = max(adv.get(g, 0), round(H.bounds(contornos[g])[2] + 30))
         origen[g] = {"hoja": Path(C.rel(ruta)).as_posix(), "familia": fam, "huella": H.signature(cs)}
     # referencias de control, tomadas también de su hoja
     refs = _refs(glifos)
@@ -170,7 +201,9 @@ def generar(glifos, ronda=None, notas=None):
     H.FAMILIAS[HOJA] = spec
     hoja = destino / f"{HOJA}.svg"
     huellas = H.escribir_hoja(HOJA, contornos, adv, {}, H.guias_de(contornos), hoja,
-                              titulo=f"correcciones · {ronda}")
+                              titulo=f"correcciones · {maestro + ' · ' if maestro else ''}{ronda}")
+    if propuesta.get("siluetas"):
+        _capa_siluetas(hoja, H.layout(HOJA, adv)[0], propuesta["siluetas"])
     notas = notas or {}
     if notas:
         cells, _, _ = H.layout(HOJA, adv)
@@ -179,6 +212,8 @@ def generar(glifos, ronda=None, notas=None):
                 "familias_extra": {HOJA: spec}, "familias": {HOJA: huellas},
                 "anchos": {g: adv[g] for g in spec["glifos"] + spec["ref"] if g in adv},
                 "origen": origen, "notas": notas, "aplicada": None}
+    if maestro:
+        manifest["maestro"] = maestro
     (destino / "manifiesto.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{C.rel(hoja)}: {len(glifos)} glifos ({' '.join(glifos)})"
           + (f", referencia {' '.join(spec['ref'])}" if spec["ref"] else ""))
@@ -292,14 +327,15 @@ def propagar(nombre=None, forzar=False, simular=False):
     H.FAMILIAS.update(man["familias_extra"])
     hoja = carpeta / f"{HOJA}.svg"
     nuevos, escala = H.leer_hoja(hoja, man["anchos"])
-    org = origenes()
+    org = origenes(man.get("maestro"))
     filas, aplicados = [], []
     for g in man["familias"][HOJA]:
         cs = nuevos.get(g) or []
         if not cs:
             filas.append((g, "celda vacía: no se toca"))
             continue
-        if H.same(cs, man["familias"][HOJA][g]):
+        # sin cambios frente a su origen (en una propuesta, el negro sin tocar ya es un cambio)
+        if H.same(cs, man["origen"][g]["huella"]):
             filas.append((g, "sin cambios"))
             continue
         ruta, fam, anchos = org[g]
@@ -351,10 +387,12 @@ def main():
     if sys.argv[1] == "generar":
         ronda = opcion("--ronda")
         notas = opcion("--notas")
+        maestro, propuesta = opcion("--maestro"), opcion("--propuesta")
         glifos = [a for a in args if not a.startswith("--")]
         if not glifos:
             sys.exit("indica los glifos: … generar a t f r")
-        generar(glifos, ronda, json.loads(Path(notas).read_text(encoding="utf-8")) if notas else None)
+        generar(glifos, ronda, json.loads(Path(notas).read_text(encoding="utf-8")) if notas else None,
+                maestro, json.loads(Path(propuesta).read_text(encoding="utf-8")) if propuesta else None)
     else:
         nombres = [a for a in args if not a.startswith("--")]
         propagar(nombres[0] if nombres else None, forzar="--forzar" in args, simular="--simular" in args)
