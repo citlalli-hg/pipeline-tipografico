@@ -376,7 +376,14 @@ def _html(res):
         pesos.append((n, w))
     ps = "".join(f"<p>{p}</p>" for p in texto("es").strip().split("\n"))
     bot = "".join(f'<button data-w="{w}"{" aria-pressed=true" if i == 0 else ""}>{n}</button>' for i, (n, w) in enumerate(pesos))
-    casc = "".join(f'<div class="fila"><span>{s} px</span><p style="font-size:{s}px">{texto("es").split(chr(10))[1][:230]}</p></div>' for s in (11, 12, 13, 14, 15, 16, 18, 20))
+    # frases enteras, hasta unos 250 caracteres: nunca se corta una palabra
+    muestra_corta = ""
+    for frase in texto("es").split("\n")[1].split(". "):
+        if muestra_corta and len(muestra_corta) + len(frase) > 250:
+            break
+        muestra_corta += frase.rstrip(".") + ". "
+    muestra_corta = muestra_corta.strip()
+    casc = "".join(f'<div class="fila"><span>{s} px</span><p style="font-size:{s}px">{muestra_corta}</p></div>' for s in (11, 12, 13, 14, 15, 16, 18, 20))
     conf = "Il1 rn m · O0 · S5 B8 · 6 8 3 · cl d · vv w · Illinois · Ilíada 1101 · morir modem"
     h = f"""<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{C.FAMILY} · prueba en pantalla</title><style>{''.join(caras)}
