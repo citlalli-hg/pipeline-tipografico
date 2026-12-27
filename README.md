@@ -29,8 +29,10 @@ Cómo se comparten el pipeline y sus actualizaciones: [docs/proyectos.md](docs/p
 | — Escalar a familia | Maestros extremos propuestos y corregidos a mano, interpolación y fuente variable | fontTools, Affinity | `familia-medir`, `familia-maestros`, `familia` |
 | 8 OpenType | `sources/features.fea` | FontForge | — |
 | 9 Build y QA | OTF, TTF, WOFF2, Font Bakery y PDF de pruebas | FontForge, fontTools, drawbot-skia | `build`, `qa`, `pruebas` |
+| 10 Publicar | Familia completa en TTF, OTF, WOFF2 y variable | fontmake | `publicar` |
+| 11 Microtipografía | Última compuerta: gris, blancos, justificado y lectura en papel y pantalla | HarfBuzz, FreeType | `micro`, `micro-espaciado` |
 
-Metodología y bibliografía: [docs/pipeline.md](docs/pipeline.md). Qué dibujar primero: [docs/set-semilla.md](docs/set-semilla.md). Vectorización y calidad de curvas: [docs/vectorizacion.md](docs/vectorizacion.md). Hojas de Affinity: [docs/hojas.md](docs/hojas.md). Pesos y familia: [docs/familia.md](docs/familia.md). Publicar y licencias: [docs/publicar.md](docs/publicar.md).
+Metodología y bibliografía: [docs/pipeline.md](docs/pipeline.md). Qué dibujar primero: [docs/set-semilla.md](docs/set-semilla.md). Vectorización y calidad de curvas: [docs/vectorizacion.md](docs/vectorizacion.md). Hojas de Affinity: [docs/hojas.md](docs/hojas.md). Pesos y familia: [docs/familia.md](docs/familia.md). Publicar y licencias: [docs/publicar.md](docs/publicar.md). Microtipografía: [docs/microtipografia.md](docs/microtipografia.md).
 
 ## Estructura
 

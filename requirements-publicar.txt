@@ -4,3 +4,9 @@ ufoLib2>=0.16
 fonttools[woff]>=4.50
 ttfautohint-py>=0.5
 fontbakery[googlefonts]>=1.1
+# Para `mise run micro` (scripts/17_microtipografia.py)
+numpy>=1.24
+uharfbuzz>=0.40
+freetype-py>=2.3
+pyphen>=0.14
+reportlab>=4

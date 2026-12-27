@@ -2,6 +2,12 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Microtipografía, última compuerta
+
+- `scripts/17_microtipografia.py` y `scripts/micro.py`: gris por letra, blanco entre letras, efecto de rayas, justificado por párrafo (español e inglés), cuerpos mínimos y letras que se confunden en pantalla, comparados con nueve familias serif de texto (`scripts/referencias_micro.json`). Genera informe, PDF de impresión y página de prueba en pantalla. Tareas `micro`, `micro-medir`, `micro-espaciado` y `micro-estricto`; en Actions corre como informativa si hay `ESTILOS`.
+- `config.py`: `MICRO` (umbrales; el proyecto cambia solo los que diga) y `AJUSTE_LADOS` (se suma a `ESPACIADO` en toda la familia). Vacíos no cambian nada: Elocaso, comprobada glifo por glifo, sale igual.
+- `textos/`: textos de prueba en español e inglés. `docs/microtipografia.md`: método y bibliografía.
+
 ## 2026-12-27 — Familia lista para publicar
 
 - `scripts/16_publicar.py`: arma UFO y designspace con todos los glifos en cada maestro, compila TTF, OTF, WOFF2 y variable, con anclas para marcas, `ccmp`, `locl`, `pnum`/`tnum`, `ordn`, `sups`, STAT y métricas iguales en la familia. Tareas `publicar` y `publicar-hojas`. Método y licencias en `docs/publicar.md`.
