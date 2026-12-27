@@ -45,6 +45,7 @@ ESTILO_DIBUJO = "Medium"
 - `asta`: grosor del asta de la n, en unidades. El más bajo y el más alto son los maestros extremos.
 - `wght`: valor en el eje de peso (CSS, menús de las apps).
 - `ancho` (opcional): ensancha el maestro para que no se cierren las contraformas. En una Bold, 1,05–1,08.
+- `lados` (opcional): por cuánto se multiplican los lados del maestro. Sin él, siguen a la contraforma de la n. Las Bold publicadas van más juntas de lo que da esa regla: 0,5–0,6 si el dibujo es una Regular abierta. El gris se comprueba con `mise run micro-medir`.
 - `ESTILO_DIBUJO`: cuál es el que está dibujado. Puede estar en medio o en un extremo.
 
 Para que Bold se distinga de Regular en texto, su asta debe ser ≈ 1,5 veces o más la de Regular.
