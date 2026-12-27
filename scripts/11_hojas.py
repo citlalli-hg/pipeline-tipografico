@@ -404,10 +404,10 @@ def same(cs, sig, tol=3):
     """¿El glifo editado es igual al exportado (dentro de una tolerancia)?"""
     if not sig:
         return False
-    new = signature(cs)
-    sig = [tuple(p) for p in sig]
-    return len(new) == len(sig) and all(abs(a[0] - b[0]) <= tol and abs(a[1] - b[1]) <= tol
-                                        for a, b in zip(new, sig))
+    # nodo con nodo más cercano: el redondeo puede cambiar el orden o fundir dos puntos vecinos
+    new, sig = signature(cs), [tuple(p) for p in sig]
+    cerca = lambda x, y: all(any(abs(p[0] - q[0]) <= tol and abs(p[1] - q[1]) <= tol for q in y) for p in x)  # noqa: E731
+    return cerca(new, sig) and cerca(sig, new)
 
 
 # --- Leer un SVG exportado por Affinity -----------------------------------------------------

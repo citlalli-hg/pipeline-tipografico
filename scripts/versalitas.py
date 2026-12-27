@@ -61,13 +61,6 @@ def _hojas():
     return out, firmas
 
 
-def _igual(cs, firma, tol=3):
-    """¿La versalita de la hoja sigue como se generó? Compara nodo con nodo más cercano, sin depender del orden."""
-    a, b = H.signature(cs), [tuple(p) for p in firma or ()]
-    cerca = lambda x, y: all(any(abs(p[0] - q[0]) <= tol and abs(p[1] - q[1]) <= tol for q in y) for p in x)  # noqa: E731
-    return bool(b) and cerca(a, b) and cerca(b, a)
-
-
 def propuesta(P, cs, s0):
     """Mayúscula reducida a la altura de versalita: el trazo conserva su grosor y no el de la escala."""
     k = C.VERSALITAS["alto"] / C.CAP_HEIGHT
@@ -102,7 +95,7 @@ def hojas(P):
     """Escribe hojas/versalitas/ para corregir a mano; lo que ya se corrigió se conserva."""
     g, adv, uni = P.leer_dibujo(versalitas=False)
     dib, firmas = _hojas()
-    propias = {n for n, cs in dib.items() if not _igual(cs, firmas.get(n))}
+    propias = {n for n, cs in dib.items() if not H.same(cs, firmas.get(n))}
     anadir(P, g, adv, uni, dibujadas=False)
     for n in propias:
         g[n] = dib[n]
