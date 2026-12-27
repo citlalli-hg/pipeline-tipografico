@@ -88,6 +88,14 @@ def _tiene_acento_mayuscula(font, uni):
     return n in font and len(font[n].foreground) > 0
 
 
+def _acento_ajeno(font, g, uni):
+    """¿build() usó otra pieza aunque la fuente tenga el acento dibujado?"""
+    nfd = unicodedata.normalize("NFD", chr(uni))
+    marca = MARCA.get(ord(nfd[-1])) if len(nfd) == 2 else None
+    return bool(marca and marca in font and len(font[marca].foreground)
+                and marca not in [r[0] for r in g.references])
+
+
 def build_composites(font):
     built, failed = [], []
     for uni in C.COMPOSITES:
@@ -97,6 +105,8 @@ def build_composites(font):
         # con acento propio de mayúscula no se usa build(), que tomaría el de minúscula
         if not _tiene_acento_mayuscula(font, uni):
             g.build()
+        if len(g.references) and _acento_ajeno(font, g, uni):
+            g.clear()                          # p. ej. š con ^ invertido en vez del carón de la fuente
         if not len(g.references):
             _por_referencias(font, g, uni)
         (built if len(g.references) else failed).append(g.glyphname)

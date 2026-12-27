@@ -14,6 +14,7 @@ Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabo
 - `ACENTOS_MAYUSCULA` (por defecto `False`): hoja semilla `S15-acentos-mayusculas` con `acute.case` y `tilde.case`; `03_limpiar.py` arma con ellos las mayúsculas acentuadas, a la altura en que están dibujados. Las variantes con punto en el nombre se importan sin Unicode.
 - `SEMILLA_EXTRA` (por defecto vacío): glifos que además se dibujan a mano; se añaden a la hoja `S14-especiales`.
 - `AVANCE_CIFRAS` (por defecto `None`): avance común para las diez cifras, con la tinta centrada, al completar y al importar hojas.
+- `03_limpiar.py`: si FontForge arma una acentuada con otra pieza (š con `^` invertido) y la fuente tiene ese acento, se rehace con el acento de la fuente.
 - `06_completar_set.py` compila `features.fea` desde el archivo, así que `proyecto/completar.py` puede devolver `include(kern.fea);`.
 - Con los valores por defecto, la salida de las fuentes actuales es la misma.
 
