@@ -20,6 +20,7 @@ Resumen del proceso. La versión completa, con metodología y bibliografía, est
    5. Revisar `proofs/pruebas.pdf`, anotar en `brief/bitacora.md` y repetir.
    Desde la primera corrección a mano, el maestro es la fuente de verdad: **Estabilizar** se detiene para no reemplazarlo (salvo con «forzar»).
 7c. **Corregir a mano sin tocar las semillas** — `mise run correcciones <glifos>` crea `correcciones/<ronda>/` con solo esos glifos, guías y notas; tras corregir en Affinity, `mise run propagar` copia a las semillas solo lo que cambió y avisa si hay conflicto (→ [correcciones.md](correcciones.md)).
+7d. **Escalar a familia** — `mise run familia-medir` dice qué peso es el dibujo; con `ESTILOS` en `proyecto.py`, `mise run familia-maestros` propone los estilos extremos para corregirlos a mano y `mise run familia` interpola los demás y arma la fuente variable (→ [familia.md](familia.md)).
 8. **OpenType** — `sources/features.fea`: `case`, `liga`, `calt`.
 9. **Build y QA** — OTF, TTF, WOFF2, Font Bakery y pruebas impresas de cabeza, en espejo y desenfocadas. → `pipeline/scripts/04_build.py`, `pipeline/scripts/05_pruebas.py`
 

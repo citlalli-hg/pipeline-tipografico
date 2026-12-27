@@ -79,6 +79,15 @@ LADOS_MIN = {"recto": 40, "redondo": 28, "diagonal": 8, "abierto": 14}
 LADOS_MAY = {"recto": 55, "redondo": 38, "diagonal": 8, "abierto": 20}
 ESPACIADO = {}
 
+# Familia (15_familia.py, docs/familia.md). Vacío = un solo estilo, no cambia nada.
+# ESTILOS: {"Regular": {"wght": 400, "asta": 88}, …}; asta = grosor del asta de la n.
+# "ancho" (opcional) ensancha el maestro sin engordarlo. ESTILO_DIBUJO: el que está dibujado.
+ESTILOS = {}
+ESTILO_DIBUJO = None
+FILETE_MIN = 30             # al aligerar, ningún filete baja de aquí
+ARRASTRE_REMATE = 0.85      # cuánto acompaña la punta del remate al borde del asta (1 = vuelo constante)
+ESPACIO_PALABRA = 250       # ancho del espacio en las fuentes de la familia
+
 # Texto para el PDF de pruebas
 TEXTO_PRUEBAS = ("La tipografía nace del trazo, del ritmo y del blanco entre las letras. "
                  "¿Quién lee sin ver la forma? Pingüino, ñandú, árbol, café.")

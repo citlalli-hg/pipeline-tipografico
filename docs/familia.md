@@ -1,0 +1,89 @@
+# Familia: de un estilo dibujado a varios pesos
+
+Cómo pasar de una fuente de un solo peso a una familia (Regular, Medium, Bold…) **sin dibujar cada estilo desde cero** y sin que las letras pierdan su forma.
+
+## Idea
+
+Una familia no se hace engordando letras una por una. Se dibujan pocos **maestros** y los demás estilos se **interpolan** entre ellos:
+
+| Pieza | Qué es | Quién lo hace |
+| --- | --- | --- |
+| Dibujo | El estilo que ya existe. Es un maestro | La diseñadora |
+| Maestros extremos | El estilo más fino y el más grueso | El script propone; la diseñadora corrige |
+| Estilos intermedios | Todo lo que cae entre dos maestros | Interpolación: no se dibujan |
+
+Para interpolar, los maestros deben tener **los mismos contornos y nodos**. Por eso la propuesta mueve los nodos del dibujo y nunca agrega ni quita.
+
+## 1. Medir: ¿qué peso es el dibujo?
+
+```
+mise run familia-medir
+```
+
+El nombre del peso no se elige a ojo. Se mide el asta de la n respecto a la altura de x y se compara con familias serif de texto publicadas:
+
+| Peso | Asta de la n / altura de x | Con altura de x 500 |
+| --- | --- | --- |
+| Regular (400) | 17–19 % | 85–95 |
+| Medium (500) | 20–22 % | 100–110 |
+| SemiBold (600) | 22–27 % | 110–135 |
+| Bold (700) | 26–33 % | 130–165 |
+
+Medido en diciembre de 2026 en Crimson Pro, EB Garamond, Libre Baskerville, Literata, Lora, Merriweather, Newsreader, PT Serif y Source Serif 4. Es una referencia para serif de texto; una display o una sans puede salirse a propósito.
+
+## 2. Definir los estilos en `proyecto.py`
+
+```python
+ESTILOS = {
+    "Regular": {"wght": 400, "asta": 88},
+    "Medium": {"wght": 500, "asta": 104},
+    "Bold": {"wght": 700, "asta": 144, "ancho": 1.07},
+}
+ESTILO_DIBUJO = "Medium"
+```
+
+- `asta`: grosor del asta de la n, en unidades. El más bajo y el más alto son los maestros extremos.
+- `wght`: valor en el eje de peso (CSS, menús de las apps).
+- `ancho` (opcional): ensancha el maestro para que no se cierren las contraformas. En una Bold, 1,05–1,08.
+- `ESTILO_DIBUJO`: cuál es el que está dibujado. Puede estar en medio o en un extremo.
+
+Para que Bold se distinga de Regular en texto, su asta debe ser ≈ 1,5 veces o más la de Regular.
+
+## 3. Proponer y corregir los maestros
+
+```
+mise run familia-maestros
+```
+
+→ `hojas/familia/<Estilo>/S01-controles.svg`… con cada maestro extremo. Son hojas como las semillas: **File › Open** en Affinity, corregir, **File › Export › SVG** encima del mismo archivo.
+
+- **Mueve nodos; no los agregues ni los quites.** Si cambia el número de nodos, ese glifo ya no interpola: `construir` avisa y usa la propuesta.
+- Si una hoja ya existe, no se regenera (`-- --forzar` la reemplaza y pierde sus correcciones).
+- Si el dibujo cambia, regenera los maestros antes de corregirlos: la corrección va al final.
+
+Cómo se calcula la propuesta:
+
+| Regla | Efecto |
+| --- | --- |
+| Se mide el grosor local de cada trazo | Las astas cambian enteras y los trazos finos, menos: el contraste no se dispara |
+| `FILETE_MIN` (30) | Al aligerar, ningún filete baja de ahí |
+| Los bordes sobre una línea de altura no se mueven | Se conservan altura de x, mayúsculas, ascendentes, base y sobresaltos |
+| `ARRASTRE_REMATE` (0,85) | La punta del remate acompaña al asta |
+| Los puntos (i, j) crecen desde su centro | Siguen redondos |
+| Los lados siguen a la contraforma de la n | La Bold va más junta; la Light, más abierta |
+
+Qué revisar a mano en una propuesta: uniones de arcos y astas, contraformas pequeñas (a, e, g), cruces de x, w y M, vértices de v y A, terminales, y remates que se acercan entre sí (m, x, M).
+
+## 4. Construir
+
+```
+mise run familia
+```
+
+→ `proofs/familia/`: un OTF por estilo, la **fuente variable** (`Familia[wght].ttf`) y `familia.md` con las medidas y los avisos. El kerning sale de `sources/kern.fea` y es el mismo en todos los pesos; los pares críticos se revisan aparte en cada extremo.
+
+## Qué sigue sin cubrir
+
+- **Itálica**: es otro dibujo, no una inclinación.
+- **Condensada**: necesita otro eje (`wdth`) y sus propios maestros.
+- Kerning por maestro.
