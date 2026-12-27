@@ -98,3 +98,15 @@ run = "python pipeline/scripts/14_correcciones.py generar"
 [propagar]
 description = "Copia a las hojas semilla los glifos que cambiaste en la ronda de corrección abierta (--simular, --forzar)"
 run = "python pipeline/scripts/14_correcciones.py propagar"
+
+[familia-medir]
+description = "Qué peso es el dibujo (asta de la n comparada con familias publicadas)"
+run = "python pipeline/scripts/15_familia.py medir"
+
+[familia-maestros]
+description = "Propuesta de los maestros extremos en hojas/familia/<Estilo>/, para corregir en Affinity"
+run = "python pipeline/scripts/15_familia.py maestros"
+
+[familia]
+description = "Un OTF por estilo y la fuente variable, en proofs/familia/"
+run = "python pipeline/scripts/15_familia.py construir"

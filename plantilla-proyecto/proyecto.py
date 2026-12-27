@@ -41,3 +41,8 @@ OVERSHOOT_MAY = 10
 # --- Espaciado provisional por lados (opcional, método de Tracy) --------------------------
 # ESPACIADO = {"n": ("recto", "recto"), "o": ("redondo", "redondo"), ...}
 ESPACIADO = {}
+
+# --- Familia (opcional, ver pipeline/docs/familia.md) -----------------------------------------
+# asta = grosor del asta de la n; ESTILO_DIBUJO = el estilo que está dibujado.
+# ESTILOS = {"Regular": {"wght": 400, "asta": 88}, "Bold": {"wght": 700, "asta": 144, "ancho": 1.07}}
+# ESTILO_DIBUJO = "Regular"

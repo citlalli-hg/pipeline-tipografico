@@ -26,10 +26,11 @@ Cómo se comparten el pipeline y sus actualizaciones: [docs/proyectos.md](docs/p
 | 6 Expandir | Acentos como componentes | FontForge | `limpiar` |
 | 7 Espaciar y kernear | Espaciado por lados, kerning por perfiles, revisión manual | fontTools, FontForge | `estabilizar` |
 | — Corregir | Hojas de familia en Affinity, de ida y vuelta | Affinity | `hojas`, `importar-hojas` |
+| — Escalar a familia | Maestros extremos propuestos y corregidos a mano, interpolación y fuente variable | fontTools, Affinity | `familia-medir`, `familia-maestros`, `familia` |
 | 8 OpenType | `sources/features.fea` | FontForge | — |
 | 9 Build y QA | OTF, TTF, WOFF2, Font Bakery y PDF de pruebas | FontForge, fontTools, drawbot-skia | `build`, `qa`, `pruebas` |
 
-Metodología y bibliografía: [docs/pipeline.md](docs/pipeline.md). Qué dibujar primero: [docs/set-semilla.md](docs/set-semilla.md). Vectorización y calidad de curvas: [docs/vectorizacion.md](docs/vectorizacion.md). Hojas de Affinity: [docs/hojas.md](docs/hojas.md).
+Metodología y bibliografía: [docs/pipeline.md](docs/pipeline.md). Qué dibujar primero: [docs/set-semilla.md](docs/set-semilla.md). Vectorización y calidad de curvas: [docs/vectorizacion.md](docs/vectorizacion.md). Hojas de Affinity: [docs/hojas.md](docs/hojas.md). Pesos y familia: [docs/familia.md](docs/familia.md).
 
 ## Estructura
 
