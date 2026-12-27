@@ -29,6 +29,8 @@ BASELINE_SHIFT = 0
 DRAWN = "semilla"
 # Acentos propios para mayúsculas, más bajos y anchos: añade la hoja S15 (acute.case, tilde.case)
 ACENTOS_MAYUSCULA = False
+# Glifos que también dibujas a mano, p. ej. ("at", "Euro"): se añaden a la hoja S14-especiales
+SEMILLA_EXTRA = ()
 # Avance común de las cifras, con la tinta centrada (p. ej. 530); None = cada una con sus lados
 AVANCE_CIFRAS = None
 

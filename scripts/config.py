@@ -58,6 +58,8 @@ ESTABILIZAR_MAYUSCULAS = False
 # Acentos propios para mayúsculas: hoja semilla S15 con acute.case y tilde.case, dibujados a su
 # altura final (03_limpiar.py los usa en Á É Í Ó Ú Ñ…). False = el acento de minúscula, subido.
 ACENTOS_MAYUSCULA = False
+# Glifos que además se dibujan a mano, fuera del set semilla: se añaden a la hoja S14-especiales.
+SEMILLA_EXTRA = ()
 # Avance común de las cifras (tabulares), con la tinta centrada; None = cada una con sus lados.
 AVANCE_CIFRAS = None
 OVERSHOOT_MAY = 10          # sobresalto de las redondas de caja alta y cifras
@@ -175,6 +177,7 @@ if _spec_path.is_file():
 # --- Derivados ----------------------------------------------------------------------------
 SLUG = SLUG or FAMILY.lower()
 COPYRIGHT = COPYRIGHT or f"Copyright (c) 2026, {DESIGNER}."
+SEMILLA = tuple(SEMILLA) + tuple(SEMILLA_EXTRA)
 if ACENTOS_MAYUSCULA:
     SEMILLA = tuple(SEMILLA) + ("acute.case", "tilde.case")
 if DRAWN is None:

@@ -214,13 +214,15 @@ FAMILIAS_SEMILLA = {
     "S13-cifras": {"glifos": ["one", "two", "three", "four", "six", "seven"], "ref": ["H", "O"]},
     "S14-especiales": {"glifos": ["ampersand"], "ref": ["H", "O"]},
 }
+FAMILIAS_SEMILLA["S14-especiales"]["glifos"] += [g for g in C.SEMILLA_EXTRA
+                                                 if g not in FAMILIAS_SEMILLA["S14-especiales"]["glifos"]]
 if C.ACENTOS_MAYUSCULA:     # acentos propios de mayúscula (proyecto.py)
     FAMILIAS_SEMILLA["S15-acentos-mayusculas"] = {"glifos": ["acute.case", "tilde.case"], "ref": ["H", "O"]}
 
 
 def ancho_tipico(g):
     """Ancho de celda para un glifo que aún no existe (unidades, UPM 1000)."""
-    if g in ("m", "w", "M", "W", "ampersand"):
+    if g in ("m", "w", "M", "W", "ampersand", "at"):
         return 760
     if g in ("i", "l", "j", "I", "J", "f", "t", "r"):
         return 320
