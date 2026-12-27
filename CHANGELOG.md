@@ -2,6 +2,13 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Familia lista para publicar
+
+- `scripts/16_publicar.py`: arma UFO y designspace con todos los glifos en cada maestro, compila TTF, OTF, WOFF2 y variable, con anclas para marcas, `ccmp`, `locl`, `pnum`/`tnum`, `ordn`, `sups`, STAT y métricas iguales en la familia. Tareas `publicar` y `publicar-hojas`. Método y licencias en `docs/publicar.md`.
+- `scripts/composicion.py`: qué piezas lleva cada letra con acento, común a `03_limpiar.py` y `16_publicar.py`. `03_limpiar.py` ya arma Europa central, el Báltico y Turquía (ogonek, coma, carón lateral) si la fuente tiene esos acentos.
+- `15_familia.py`: una contraforma pequeña ya no se trata como punto (la a y el 4 se cerraban al aligerar), y las contraformas reciben los nodos que les falten en los extremos.
+- `config.py`: `METRICAS_LINEA`, `LICENCIA`, `LICENCIA_URL`, `FUNDICION`, `URL`, `DESCRIPCION`, `AUTOHINT`. Con los valores por defecto nada cambia; Elocaso, comprobada glifo por glifo, sale igual.
+
 ## 2026-12-27 — Familia tipográfica por maestros
 
 - `scripts/15_familia.py`: `medir` (qué peso es el dibujo, comparado con nueve familias serif publicadas), `maestros` (propuesta de los estilos extremos en `hojas/familia/<Estilo>/`, con los mismos nodos que el dibujo, para corregir a mano en Affinity) y `construir` (un OTF por estilo, fuente variable e informe en `proofs/familia/`). Tareas `familia-medir`, `familia-maestros` y `familia`.

@@ -1,0 +1,623 @@
+"""Familia lista para publicar: todos los glifos, en todos los pesos, con el formato que piden
+las librerías de fuentes (ver docs/publicar.md).
+
+    python pipeline/scripts/16_publicar.py fuentes      → sources/familia/: un UFO por maestro y el designspace
+    python pipeline/scripts/16_publicar.py hojas [--conservar n,m,…]
+        → hojas/familia/<Estilo>/: pone al día las hojas de cada maestro extremo con todas las semillas
+          (letras, cifras y signos). Conserva lo que se corrigió a mano y lo que diga --conservar.
+    python pipeline/scripts/16_publicar.py construir    → fonts/{ttf,otf,webfonts,variable}/ (corre antes «fuentes»)
+
+De dónde sale cada glifo:
+  - Letras: las semillas (dibujo) y las hojas corregidas de cada maestro, como en 15_familia.py.
+  - Lo demás: la fuente compilada del maestro .sfd; en los otros pesos, la misma propuesta por grosor local.
+  - Con acento: componentes (composicion.py), más anclas para marcas combinantes.
+
+Los UFO son una salida: se regeneran. La fuente de verdad sigue siendo hojas/ y el .sfd.
+Requiere: fontmake, ufoLib2, ttfautohint-py, brotli, axisregistry (requirements-publicar.txt).
+"""
+import importlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import composicion as CO  # noqa: E402
+import config as C  # noqa: E402
+
+F = importlib.import_module("15_familia")
+H = F.H
+DEST = C.SOURCES / "familia"
+
+LICENCIAS = {
+    "OFL": ("This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is "
+            "available with a FAQ at: https://openfontlicense.org", "https://openfontlicense.org"),
+}
+
+
+# --- Glifos ----------------------------------------------------------------------------------------
+
+def _area(c):
+    p = [a[-1] for _, a in c if a]
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1])) / 2
+
+
+def _dentro(a, b):
+    p, q = H.bounds([a]), H.bounds([b])
+    return a is not b and q[0] <= p[0] and q[1] <= p[1] and q[2] >= p[2] and q[3] >= p[3]
+
+
+def _tocan(a, b):
+    p, q = H.bounds([a]), H.bounds([b])
+    return p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
+
+
+def grupos(cs):
+    """Piezas sueltas de un glifo: [índices de un exterior y sus contraformas]."""
+    signo = [_area(c) for c in cs]
+    ext = [i for i in range(len(cs)) if signo[i] > 0]
+    out = {i: [i] for i in ext}
+    for j in range(len(cs)):
+        if signo[j] <= 0:
+            padres = [i for i in ext if _dentro(cs[j], cs[i])]
+            if not padres:
+                return [list(range(len(cs)))]
+            out[min(padres, key=lambda i: signo[i])].append(j)
+    return list(out.values())
+
+
+def _es_disco(cs, s0):
+    x0, y0, x1, y1 = H.bounds(cs)
+    a, b = x1 - x0, y1 - y0
+    return len(cs) == 1 and max(a, b) < 1.5 * s0 and abs(a - b) < .12 * max(a, b) and abs(_area(cs[0])) / (a * b) > .45 \
+        and any(op == "curveTo" for op, _ in cs[0])
+
+
+def pesar(cs, s0, s1, ancho):
+    """propuesta() de 15_familia.py, pieza por pieza cuando las piezas se enciman (barras, cruces)."""
+    if not cs:
+        return []
+    gs = grupos(cs)
+    if len(gs) > 1 and not any(_tocan(cs[a[0]], cs[b[0]]) for i, a in enumerate(gs) for b in gs[i + 1:]):
+        gs = [list(range(len(cs)))]
+    x0 = H.bounds(cs)[0]
+    out = [None] * len(cs)
+    for g in gs:
+        pz = [cs[i] for i in g]
+        if _es_disco(pz, s0):
+            b = H.bounds(pz)
+            d = b[2] - b[0]
+            f = 1 + .75 * (F.grosor_nuevo(d, s0, s1) / d - 1)
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            if abs(b[1]) <= 14:                       # punto apoyado en la línea base: sigue apoyado
+                yy = lambda y: b[1] + (y - b[1]) * f  # noqa: B023, E731
+            else:
+                yy = lambda y: cy + (y - cy) * f      # noqa: B023, E731
+            xx = lambda x: x0 + (cx - x0) * ancho + (x - cx) * f  # noqa: B023, E731
+            nuevo = [[(op, tuple((xx(x), yy(y)) for x, y in a)) for op, a in c] for c in pz]
+        else:
+            dx = (H.bounds(pz)[0] - x0) * (ancho - 1)
+            nuevo = [[(op, tuple((x + dx, y) for x, y in a)) for op, a in c] for c in F.propuesta(pz, s0, s1, ancho)]
+        for i, c in zip(g, nuevo):
+            out[i] = c
+    return out
+
+
+def _mover(cs, dx=0, dy=0):
+    return [[(op, tuple((x + dx, y + dy) for x, y in a)) for op, a in c] for c in cs]
+
+
+def leer_dibujo():
+    """({glifo: contornos en su sitio}, {glifo: avance}, {glifo: unicode}) del estilo dibujado, sin acentuadas."""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    from fontTools.ttLib import TTFont
+    if not C.FONT_OTF.exists():
+        sys.exit(f"falta {C.rel(C.FONT_OTF)}: corre antes `mise run build`")
+    t = TTFont(str(C.FONT_OTF))
+    gs, cmap = t.getGlyphSet(), {n: u for u, n in t.getBestCmap().items()}
+    letras, _, _ = F.dibujo()
+    comp = set(C.COMPOSITES)
+    g, adv, uni = {}, {}, {}
+    for n in t.getGlyphOrder():
+        if n == ".notdef" or cmap.get(n) in comp or cmap.get(n) == 0xAD:   # el guion opcional no se publica
+            continue
+        pen = DecomposingRecordingPen(gs)
+        gs[n].draw(pen)
+        cs = F._normal(H.contours_of(pen.value))
+        if n in letras:                                # las semillas, con los nodos que comparten las hojas
+            b, a = H.bounds(cs), H.bounds(letras[n])
+            cs = _mover(letras[n], b[0] - a[0])
+        g[n], adv[n] = cs, t["hmtx"][n][0]
+        if n in cmap:
+            uni[n] = cmap[n]
+    return g, adv, uni
+
+
+def maestros(solo=None, crudos=False):
+    """{estilo: (contornos, avances)} de los maestros extremos, con todos los glifos.
+    `solo`: {estilo: glifos cuya hoja manda}; None = manda la hoja en todos.
+    `crudos`: con los contornos en el sentido en que se dibujaron, como los esperan las hojas."""
+    e = F.estilos()
+    g, adv, uni = leer_dibujo()
+    s0 = F.medida_n(g["n"])[0]
+    out, avisos = {}, []
+    for m in F.nombres_maestros(e):
+        if m == C.ESTILO_DIBUJO:
+            out[m] = (g, adv)
+            continue
+        s1, ancho = e[m]["asta"], e[m].get("ancho", 1.0)
+        nuevo = {n: pesar(cs, s0, s1, ancho) for n, cs in g.items()}
+        for n, cs in F.hojas_de(m).items():
+            if solo is not None and n not in solo.get(m, ()):
+                continue
+            if n in g and F.compatible(cs, g[n]):
+                nuevo[n] = cs
+            elif n in g:
+                avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
+        f = (F.medida_n(nuevo["n"])[1] / F.medida_n(g["n"])[1]) ** .8
+        na, ng = {}, {}
+        for n, cs in nuevo.items():
+            if not cs:
+                ng[n], na[n] = cs, adv[n]
+                continue
+            b, a = H.bounds(g[n]), H.bounds(cs)
+            li, ld = b[0], adv[n] - b[2]
+            li, ld = (v * f if v > 0 else v for v in (li, ld))
+            ng[n], na[n] = _mover(cs, li - a[0]), li + a[2] - a[0] + ld
+        cifras = [n for n in H_CIFRAS if n in ng]
+        if C.AVANCE_CIFRAS and cifras:                 # el mismo avance en todas, con la tinta centrada
+            for n in cifras:
+                b = H.bounds(ng[n])
+                ng[n] = _mover(ng[n], (C.AVANCE_CIFRAS - (b[2] - b[0])) / 2 - b[0])
+                na[n] = C.AVANCE_CIFRAS
+        out[m] = (ng, na)
+    from contornos import reverse
+    girar = {}
+    for n, cs in g.items():                            # exteriores antihorarios y contraformas horarias
+        girar[n] = [(_area(c) > 0) != (sum(_dentro(c, d) for d in cs) % 2 == 0) for c in cs]
+    out = {m: ({n: [reverse(c) if r else c for c, r in zip(cs, girar[n])] for n, cs in x.items()}, av)
+           for m, (x, av) in out.items()} if not crudos else out
+    for m, (cs, av) in out.items():                    # los signos matemáticos comparten avance
+        cs, av = dict(cs), dict(av)
+        for n in SIGNOS:
+            if cs.get(n) and "plus" in av:
+                cs[n], av[n] = _mover(cs[n], (av["plus"] - av[n]) / 2), av["plus"]
+        out[m] = (cs, av)
+    return e, out, uni, avisos
+
+
+H_CIFRAS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+SIGNOS = ("minus", "equal", "plusminus", "multiply", "divide", "less", "greater", "logicalnot")
+
+
+def hojas(conservar=()):
+    """Pone al día las hojas de los maestros extremos sin perder lo corregido a mano."""
+    import json
+    e, solo = F.estilos(), {}
+    H.FAMILIAS.update(H.FAMILIAS_SEMILLA)
+    for m in F.nombres_maestros(e):
+        man = F.K._manifiesto(F.HOJAS_FAMILIA / m) if m != C.ESTILO_DIBUJO else None
+        firmas = {n: s for f in (man or {}).get("familias", {}).values() for n, s in f.items()}
+        solo[m] = set(conservar) | {n for n, cs in F.hojas_de(m).items()
+                                    if firmas.get(n) and not H.same(cs, firmas[n])} if man else set()
+    _, ms, uni, avisos = maestros(solo, crudos=True)
+    semillas = {n for f in H.FAMILIAS_SEMILLA.values() for n in f["glifos"]}
+    for m in ms:
+        if m == C.ESTILO_DIBUJO:
+            continue
+        carpeta = F.HOJAS_FAMILIA / m
+        carpeta.mkdir(parents=True, exist_ok=True)
+        g = {n: cs for n, cs in ms[m][0].items() if cs and n in semillas}
+        adv = {n: round(max(ms[m][1][n], H.bounds(cs)[2] + 60)) for n, cs in g.items()}
+        man = {"semilla": True, "maestro": m, "asta": e[m]["asta"], "familias": {}, "anchos": adv, "familias_extra": {}}
+        for fam, spec in H.FAMILIAS_SEMILLA.items():
+            if any(n in g for n in spec["glifos"]):
+                man["familias"][fam] = H.escribir_hoja(fam, g, adv, uni, H.guias_de(g), carpeta / f"{fam}.svg", titulo=f"{m} · {fam}")
+        (carpeta / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"{C.rel(carpeta)}: {len(man['familias'])} hojas · conservadas: {' '.join(sorted(solo[m])) or 'ninguna'}")
+    for a in avisos:
+        print("AVISO:", a)
+
+
+# --- UFO ------------------------------------------------------------------------------------------------
+
+def _nombre(u):
+    from fontTools.agl import UV2AGL
+    return UV2AGL.get(u) or f"uni{u:04X}"
+
+
+def _borde_alto(cs):
+    ar = F._aristas([F._nodos(c) for c in cs])
+    xs = [max(p[0], q[0]) for p, q in ar if max(p[1], q[1]) >= C.X_HEIGHT * .9]
+    return max(xs) if xs else 0
+
+
+def _ufo(estilo, wght, g, adv, uni):
+    import ufoLib2
+    from ufoLib2.objects import Anchor, Component
+    u = ufoLib2.Font()
+    r = lambda v: int(round(v))  # noqa: E731
+
+    def dibujar(n, cs, ancho, code=None):
+        gl = u.newGlyph(n)
+        gl.width = max(0, r(ancho))
+        if code:
+            gl.unicodes = [code] if isinstance(code, int) else list(code)
+        pen = gl.getPen()
+        for c in cs:
+            for op, a in c:
+                getattr(pen, op)(*[(r(x), r(y)) for x, y in a])
+        return gl
+
+    dibujar(".notdef", [[("moveTo", ((60, 0),)), ("lineTo", ((440, 0),)), ("lineTo", ((440, 700),)), ("lineTo", ((60, 700),)), ("closePath", ())],
+                        [("moveTo", ((110, 50),)), ("lineTo", ((110, 650),)), ("lineTo", ((390, 650),)), ("lineTo", ((390, 50),)), ("closePath", ())]], 500)
+    for n in g:
+        dibujar(n, g[n], adv[n], uni.get(n))
+    if "uni00A0" not in u and "space" in u:
+        dibujar("uni00A0", [], adv["space"], 0xA0)
+    tinta = lambda n: H.bounds(g[n])  # noqa: E731
+    hay = lambda n: bool(g.get(n))  # noqa: E731
+    de = {v: k for k, v in uni.items()}
+
+    # letras con acento
+    hechas = {}
+    for code in C.COMPOSITES:
+        pz = CO.piezas(chr(code))
+        if not pz:
+            continue
+        ch, acento, clase = pz
+        acento = CO.variante(ch, acento, clase, hay)
+        base = CO.SIN_PUNTO[ch] if clase == "arriba" and hay(CO.SIN_PUNTO.get(ch, "")) else de.get(ord(ch))
+        if not hay(base) or not hay(acento):
+            print("sin piezas:", chr(code))
+            continue
+        dx = r(CO.desplazar(ch, clase, tinta(base), tinta(acento), _borde_alto(g[base]) if clase == "lateral" else 0))
+        dy = C.CAP_HEIGHT - C.X_HEIGHT if ch.isupper() and clase == "arriba" and not acento.endswith(".case") else 0
+        gl = u.newGlyph(_nombre(code))
+        gl.unicodes, gl.width = [code], u[base].width
+        if clase == "lateral":
+            gl.width = max(gl.width, r(tinta(acento)[2] + dx + 24))
+        gl.components.append(Component(base))
+        gl.components.append(Component(acento, (1, 0, 0, 1, dx, dy)))
+        hechas[gl.name] = (ch, clase)
+
+    # marcas combinantes y anclas
+    alto_may = C.X_HEIGHT + (tinta("acute.case")[1] - tinta("acute")[1] if hay("acute.case") else C.CAP_HEIGHT - C.X_HEIGHT)
+    marcas = []
+    for code, acento in CO.MARCA.items():
+        if not hay(acento):
+            continue
+        b, n = tinta(acento), f"uni{code:04X}"
+        clase = "ogonek" if acento == "ogonek" else "bottom" if b[3] < 60 else "top"
+        gl = u.newGlyph(n)
+        gl.unicodes, gl.width = [code], 0
+        x = {"ogonek": b[0] + .78 * (b[2] - b[0])}.get(clase, (b[0] + b[2]) / 2)
+        gl.components.append(Component(acento, (1, 0, 0, 1, -r(x), 0)))
+        y = C.X_HEIGHT if clase == "top" else 0
+        gl.anchors.append(Anchor(0, y, "_" + clase))
+        if clase == "top":
+            gl.anchors.append(Anchor(0, y + r(b[3]) - 560, "top"))
+        elif clase == "bottom":
+            gl.anchors.append(Anchor(0, r(b[1]) + 20, "bottom"))
+        marcas.append(n)
+    if hay("caron.alt"):
+        b = tinta("caron.alt")
+        gl = u.newGlyph("uni030C.alt")
+        gl.width = 0
+        gl.components.append(Component("caron.alt", (1, 0, 0, 1, -r(b[0]), 0)))
+        gl.anchors.append(Anchor(0, C.X_HEIGHT, "_topright"))
+        marcas.append(gl.name)
+
+    def anclar(n, ch, contornos, sobre=None):
+        x0, _, x1, _ = H.bounds(contornos)
+        alto = alto_may if ch.isupper() or ch in CO.ASCENDENTE else C.X_HEIGHT
+        a = u[n].anchors
+        if sobre != "arriba":
+            a.append(Anchor(r((x0 + x1) / 2), r(alto), "top"))
+        else:
+            a.append(Anchor(r((x0 + x1) / 2), r(alto + 210), "top"))
+        if sobre not in ("abajo", "ogonek"):
+            desc = min(0, H.bounds(contornos)[1] + 20) if ch in "gjpqy" else 0
+            a.append(Anchor(r((x0 + x1) / 2), r(desc), "bottom"))
+            if ch in CO.OGONEK or ch in "oOyY":
+                a.append(Anchor(r(x0 + (x1 - x0) * CO.OGONEK.get(ch, .5)), 0, "ogonek"))
+        if ch in CO.CARON_LATERAL and not sobre:
+            a.append(Anchor(r(_borde_alto(contornos) + 26), C.X_HEIGHT, "topright"))
+
+    for n in list(g):
+        ch = chr(uni[n]) if n in uni else ""
+        if ch.isalpha() and g[n] and ch not in "ªºµ" and unicodedata.category(ch) in ("Lu", "Ll"):
+            anclar(n, {"ı": "i", "ȷ": "j"}.get(ch, ch), g[n])
+    for n, (ch, clase) in hechas.items():
+        base = CO.SIN_PUNTO.get(ch) if clase == "arriba" and hay(CO.SIN_PUNTO.get(ch, "")) else de[ord(ch)]
+        if clase != "lateral":
+            anclar(n, ch, g[base], clase)
+
+    # variantes para idiomas (locl)
+    if "Idotaccent" in u and "i" in u:
+        gl = u.newGlyph("i.loclTRK")
+        gl.width = u["i"].width
+        gl.components.append(Component("i"))
+    if hay("periodcentered"):
+        b = tinta("periodcentered")
+        d = b[2] - b[0]
+        for n, dy in (("periodcentered.loclCAT", 0), ("periodcentered.loclCAT.case", 60)):
+            gl = u.newGlyph(n)
+            gl.width = r(d + 24)
+            gl.components.append(Component("periodcentered", (1, 0, 0, 1, r(12 - b[0]), dy)))
+
+    # cifras proporcionales o tabulares, según cuál sea la de por defecto
+    if C.AVANCE_CIFRAS:
+        f = C.LADOS_MAY
+        lados = {"one": ("abierto", "abierto"), "four": ("abierto", "abierto"), "seven": ("abierto", "abierto")}
+        for n in H_CIFRAS:
+            if hay(n):
+                x0, _, x1, _ = tinta(n)
+                li, ld = (f[v] * .8 + 6 for v in lados.get(n, ("redondo", "redondo")))
+                gl = u.newGlyph(n + ".pnum")
+                gl.width = r(x1 - x0 + li + ld)
+                gl.components.append(Component(n, (1, 0, 0, 1, r(li - x0), 0)))
+
+    # círculo punteado, para mostrar marcas sueltas
+    gl = u.newGlyph("uni25CC")
+    gl.unicodes, gl.width = [0x25CC], 560
+    import math
+    pen = gl.getPen()
+    for k in range(12):
+        cx, cy, q, h = 280 + 200 * math.cos(k * math.pi / 6), 250 + 200 * math.sin(k * math.pi / 6), 24, 13
+        pen.moveTo((r(cx + q), r(cy)))
+        for p in (((cx + q, cy + h), (cx + h, cy + q), (cx, cy + q)), ((cx - h, cy + q), (cx - q, cy + h), (cx - q, cy)),
+                  ((cx - q, cy - h), (cx - h, cy - q), (cx, cy - q)), ((cx + h, cy - q), (cx + q, cy - h), (cx + q, cy))):
+            pen.curveTo(*[(r(x), r(y)) for x, y in p])
+        pen.closePath()
+    for x, y, n in ((280, C.X_HEIGHT, "top"), (280, 0, "bottom"), (280, 0, "ogonek"), (480, C.X_HEIGHT, "topright")):
+        gl.anchors.append(Anchor(x, y, n))
+
+    _datos(u, estilo, wght)
+    u.lib["public.openTypeCategories"] = {**{n: "mark" for n in marcas}, **{x.name: "base" for x in u if x.anchors and x.name not in marcas}}
+    u.lib["public.glyphOrder"] = [".notdef", "space"] + sorted(x.name for x in u if x.name not in (".notdef", "space"))
+    u.features.text = _funciones(u, marcas)
+    return u
+
+
+def _datos(u, estilo, wght):
+    i = u.info
+    asc, desc = C.METRICAS_LINEA or (C.ASCENT, -C.DESCENT)
+    mayor, menor = (C.VERSION.split(".") + ["000"])[:2]
+    i.familyName, i.styleName = C.FAMILY, estilo
+    i.versionMajor, i.versionMinor = int(mayor), int(menor)
+    i.unitsPerEm, i.xHeight, i.capHeight, i.ascender, i.descender = C.UPM, C.X_HEIGHT, C.CAP_HEIGHT, C.ASCENDER, C.DESCENDER
+    i.copyright = C.COPYRIGHT
+    i.openTypeNameDesigner = C.DESIGNER
+    i.openTypeNameManufacturer = C.FUNDICION or C.DESIGNER
+    if C.URL:
+        i.openTypeNameManufacturerURL = i.openTypeNameDesignerURL = C.URL
+    if C.LICENCIA:
+        txt, url = LICENCIAS.get(C.LICENCIA, (C.LICENCIA, C.LICENCIA_URL))
+        i.openTypeNameLicense, i.openTypeNameLicenseURL = txt, url
+    if C.DESCRIPCION:
+        i.openTypeNameDescription = C.DESCRIPCION
+    i.openTypeOS2VendorID = C.VENDOR
+    i.openTypeOS2Type = []                             # fsType 0: se puede instalar e incrustar
+    i.openTypeOS2WeightClass = wght
+    i.openTypeOS2Selection = [7]                       # usar las métricas typo
+    i.openTypeHheaAscender = i.openTypeOS2TypoAscender = asc
+    i.openTypeHheaDescender = i.openTypeOS2TypoDescender = desc
+    i.openTypeHheaLineGap = i.openTypeOS2TypoLineGap = 0
+    i.postscriptUnderlinePosition, i.postscriptUnderlineThickness = -110, 50
+
+
+def _funciones(u, marcas):
+    hay = lambda *n: all(x in u for x in n)  # noqa: E731
+    t = ["# Generado por pipeline/scripts/16_publicar.py", "languagesystem DFLT dflt;", "languagesystem latn dflt;"]
+    idiomas = []
+    ccmp, locl = [], []
+    arriba = [m for m in marcas if any(a.name == "_top" for a in u[m].anchors)]
+    if hay("dotlessi", "dotlessj"):
+        ccmp.append(f"  lookup sin_punto {{\n    sub [i j]' [{' '.join(arriba)}] by [dotlessi dotlessj];\n  }} sin_punto;")
+    if hay("uni030C.alt"):
+        ccmp.append("  lookup caron_lateral {\n    sub [d l L t] uni030C' by uni030C.alt;\n  } caron_lateral;")
+    if hay("i.loclTRK"):
+        idiomas += ["TRK ", "AZE ", "CRT ", "KAZ ", "TAT "]
+        locl.append("  lookup turco { sub i by i.loclTRK; } turco;")
+        locl += [f"  script latn; language {x.strip()} exclude_dflt; lookup turco;" for x in ("TRK", "AZE", "CRT", "KAZ", "TAT")]
+    if hay("Scedilla", "scedilla", "uni0218", "uni0219"):
+        idiomas += ["ROM ", "MOL "]
+        locl.append("  lookup rumano { sub Scedilla by uni0218; sub scedilla by uni0219; } rumano;")
+        locl += [f"  script latn; language {x} exclude_dflt; lookup rumano;" for x in ("ROM", "MOL")]
+    if hay("periodcentered.loclCAT", "l", "L"):
+        idiomas.append("CAT ")
+        locl.append("  lookup catalan {\n    sub l periodcentered' l by periodcentered.loclCAT;\n"
+                    "    sub L periodcentered' L by periodcentered.loclCAT.case;\n  } catalan;")
+        locl.append("  script latn; language CAT exclude_dflt; lookup catalan;")
+    t += [f"languagesystem latn {x.strip()};" for x in idiomas]
+    if ccmp:
+        t.append("feature ccmp {\n" + "\n".join(ccmp) + "\n} ccmp;")
+    if locl:
+        t.append("feature locl {\n" + "\n".join(locl) + "\n} locl;")
+    cif = [n for n in H_CIFRAS if n + ".pnum" in u]
+    if cif:
+        a, b = " ".join(cif), " ".join(n + ".pnum" for n in cif)
+        t.append(f"feature pnum {{\n  sub [{a}] by [{b}];\n}} pnum;")
+        t.append(f"feature tnum {{\n  sub [{b}] by [{a}];\n}} tnum;")
+    if hay("ordfeminine", "ordmasculine"):
+        c = "[" + " ".join(H_CIFRAS) + "]"
+        t.append(f"feature ordn {{\n  sub {c} [a A]' by ordfeminine;\n  sub {c} [o O]' by ordmasculine;\n}} ordn;")
+    if hay("onesuperior", "twosuperior", "threesuperior"):
+        t.append("feature sups {\n  sub [one two three] by [onesuperior twosuperior threesuperior];\n} sups;")
+    if C.KERN_FEA.exists():
+        t.append(_kern(u))
+    return "\n\n".join(t) + "\n"
+
+
+def _kern(u):
+    """kern.fea con las letras acentuadas nuevas en la clase de su base."""
+    fea = C.KERN_FEA.read_text(encoding="utf-8")
+    igual = {"Dcroat": "D", "Eth": "D", "Lslash": "L"}
+    extra = {}
+    for gl in u:
+        if gl.unicodes and gl.unicodes[0] in C.COMPOSITES:
+            pz = CO.piezas(chr(gl.unicodes[0]))
+            if pz and pz[2] != "lateral":              # ď ľ ť acaban en el carón: no heredan el kerning
+                extra.setdefault(pz[0], []).append(gl.name)
+    for n, b in igual.items():
+        if n in u:
+            extra.setdefault(b, []).append(n)
+
+    def completar(m):
+        ns = m.group(2).split()
+        for x in list(ns):
+            for y in extra.get(x, []):
+                if y not in ns:
+                    ns.append(y)
+        return f"@{m.group(1)} = [{' '.join(x for x in ns if x in u)}];"
+
+    fea = re.sub(r"@(\w+) = \[([^\]]*)\];", completar, fea)
+    return "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
+
+
+def fuentes():
+    from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, SourceDescriptor
+    e, ms, uni, avisos = maestros()
+    if DEST.exists():
+        shutil.rmtree(DEST)
+    DEST.mkdir(parents=True)
+    slug = C.FAMILY.replace(" ", "")
+    ds = DesignSpaceDocument()
+    orden = sorted(ms, key=lambda m: e[m]["wght"])
+    eje = AxisDescriptor(tag="wght", name="Weight")
+    eje.map = [(v["wght"], v["asta"]) for v in sorted(e.values(), key=lambda v: v["wght"])]
+    pesos = [v["wght"] for v in e.values()]
+    eje.minimum, eje.maximum = min(pesos), max(pesos)
+    eje.default = 400 if 400 in [e[m]["wght"] for m in orden] else e[orden[0]]["wght"]
+    ds.addAxis(eje)
+    for m in orden:
+        u = _ufo(m, e[m]["wght"], *ms[m], uni)
+        nom = f"{slug}-{m.replace(' ', '')}.ufo"
+        u.save(DEST / nom, overwrite=True)
+        s = SourceDescriptor(filename=nom, path=str(DEST / nom), name=m, familyName=C.FAMILY, styleName=m)
+        s.location = {"Weight": e[m]["asta"]}
+        ds.addSource(s)
+        print(f"{C.rel(DEST / nom)}: {len(u)} glifos")
+    for n, v in e.items():
+        ds.addInstance(InstanceDescriptor(familyName=C.FAMILY, styleName=n, name=f"{C.FAMILY} {n}",
+                                          postScriptFontName=f"{slug}-{n.replace(' ', '')}", location={"Weight": v["asta"]}))
+    ruta = DEST / f"{slug}.designspace"
+    ds.write(str(ruta))
+    for a in avisos:
+        print("AVISO:", a)
+    return ruta
+
+
+# --- Compilar -----------------------------------------------------------------------------------------------
+
+def _rematar(rutas):
+    """Lo que tiene que ser idéntico en toda la familia: win, gasp y nombres."""
+    from fontTools.ttLib import TTFont
+    fs = {p: TTFont(str(p)) for p in rutas}
+    arriba = max(f["head"].yMax for f in fs.values())
+    abajo = max(-f["head"].yMin for f in fs.values())
+    for p, f in fs.items():
+        f["OS/2"].usWinAscent, f["OS/2"].usWinDescent = arriba, abajo
+        f["name"].removeNames(platformID=1)
+        if "glyf" in f and "fpgm" not in f:            # sin instrucciones: que el sistema suavice siempre
+            from fontTools import ttLib
+            from fontTools.ttLib.tables import ttProgram
+            f["gasp"] = ttLib.newTable("gasp")
+            f["gasp"].gaspRange, f["gasp"].version = {0xFFFF: 15}, 1
+            f["prep"] = ttLib.newTable("prep")
+            f["prep"].program = ttProgram.Program()
+            f["prep"].program.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
+        f.save(str(p))
+
+
+PESOS = {300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black"}
+
+
+def _pesos_variable(e):
+    """La variable nombra todos los pesos estándar que caben en su eje, no solo los estáticos."""
+    a, b = min(v["wght"] for v in e.values()), max(v["wght"] for v in e.values())
+    return {n: w for w, n in PESOS.items() if a <= w <= b}
+
+
+def _stat(ruta, e):
+    from fontTools.otlLib.builder import buildStatTable
+    from fontTools.ttLib import TTFont
+    f = TTFont(str(ruta))
+    vals = []
+    from fontTools.ttLib.tables._f_v_a_r import NamedInstance
+    f["fvar"].instances = []
+    for n, w in _pesos_variable(e).items():
+        ins = NamedInstance()
+        ins.coordinates = {"wght": w}
+        ins.subfamilyNameID = f["name"].addMultilingualName({"en": n}, ttFont=f, windows=True, mac=False)
+        f["fvar"].instances.append(ins)
+        d = {"name": n, "value": w}
+        if w == 400:
+            d.update(flags=2, linkedValue=700)         # Regular ↔ Bold; se omite en el nombre
+        vals.append(d)
+    buildStatTable(f, [{"tag": "wght", "name": "Weight", "ordering": 0, "values": vals}], elidedFallbackName=2, macNames=False)
+    f.save(str(ruta))
+
+
+def construir():
+    ds = fuentes()
+    e = F.estilos()
+    slug = C.FAMILY.replace(" ", "")
+    dirs = {k: C.FONTS / k for k in ("ttf", "otf", "webfonts", "variable")}
+    for d in dirs.values():
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        base = [sys.executable, "-m", "fontmake", "-m", str(ds), "--verbose", "ERROR"]
+        subprocess.run([*base, "-i", "-o", "ttf", "--output-dir", str(dirs["ttf"])], check=True, cwd=tmp)
+        subprocess.run([*base, "-i", "-o", "otf", "--output-dir", str(dirs["otf"])], check=True, cwd=tmp)
+        var = dirs["variable"] / f"{slug}[wght].ttf"
+        subprocess.run([*base, "-o", "variable", "--output-path", str(var)], check=True, cwd=tmp)
+    shutil.rmtree(DEST / "instance_ufos", ignore_errors=True)
+    _stat(var, e)
+    ttfs = sorted(dirs["ttf"].glob("*.ttf"))
+    if C.AUTOHINT:
+        import ttfautohint
+        for p in ttfs:
+            p.write_bytes(ttfautohint.ttfautohint(in_buffer=p.read_bytes(), no_info=True))
+            _gasp(p)
+    _rematar([*ttfs, *sorted(dirs["otf"].glob("*.otf")), var])
+    from fontTools.ttLib import TTFont
+    for p in [*ttfs, var]:
+        f = TTFont(str(p))
+        f.flavor = "woff2"
+        f.save(str(dirs["webfonts"] / (p.stem + ".woff2")))
+    for d in dirs.values():
+        for p in sorted(d.iterdir()):
+            print(f"{C.rel(p)}  {p.stat().st_size / 1024:.0f} KB")
+
+
+def _gasp(p):
+    """Con ttfautohint: el bit 3 de head (tamaños enteros) y gasp para todos los tamaños."""
+    from fontTools import ttLib
+    f = ttLib.TTFont(str(p))
+    f["head"].flags |= 1 << 3
+    f["gasp"] = ttLib.newTable("gasp")
+    f["gasp"].gaspRange, f["gasp"].version = {0xFFFF: 15}, 1
+    f.save(str(p))
+
+
+def main():
+    orden = sys.argv[1] if len(sys.argv) > 1 else ""
+    if orden == "hojas":
+        extra = sys.argv[sys.argv.index("--conservar") + 1].split(",") if "--conservar" in sys.argv else []
+        hojas([x for x in extra if x])
+    elif orden == "fuentes":
+        fuentes()
+    elif orden == "construir":
+        construir()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

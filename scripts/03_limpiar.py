@@ -18,6 +18,7 @@ from pathlib import Path
 import fontforge
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import composicion as CO  # noqa: E402
 import config as C  # noqa: E402
 
 # Bits de glyph.validate() que vale la pena reportar
@@ -80,6 +81,37 @@ def _por_referencias(font, g, uni):
     return True
 
 
+def _por_piezas(font, g, uni):
+    """Letras que FontForge no arma bien con los acentos de esta fuente (composicion.py): Europa
+    central, el Báltico y Turquía. Solo actúa si la fuente tiene el acento que hace falta."""
+    pz = CO.piezas(chr(uni))
+    hay = lambda n: n in font and len(font[n].foreground) > 0  # noqa: E731
+    if not pz:
+        return False
+    base_ch, acento, clase = pz
+    if acento in MARCA.values() and not (base_ch in CO.ASCENDENTE and clase == "arriba" and hay(acento + ".case")):
+        return False                       # acentos de siempre: los resuelve _por_referencias
+    acento = CO.variante(base_ch, acento, clase, hay)
+    base = next((x.glyphname for x in font.glyphs() if x.unicode == ord(base_ch)), None)
+    if clase == "arriba" and base_ch in SIN_PUNTO and hay(SIN_PUNTO[base_ch]):
+        base = SIN_PUNTO[base_ch]
+    if not base or not hay(base) or not hay(acento):
+        return False
+    alto = 0
+    if clase == "lateral":
+        capa = font[base].foreground.dup()
+        for y in range(int(C.X_HEIGHT * .9), C.ASCENDER, 10):
+            xs = capa.xBoundsAtY(y)
+            alto = max(alto, xs[1]) if xs else alto
+    import psMat
+    dx = round(CO.desplazar(base_ch, clase, _ink(font[base]), _ink(font[acento]), alto))
+    g.clear()
+    g.addReference(base)
+    g.addReference(acento, psMat.translate(dx, 0))
+    g.width = max(font[base].width, round(_ink(font[acento])[2] + dx + 24)) if clase == "lateral" else font[base].width
+    return True
+
+
 def _tiene_acento_mayuscula(font, uni):
     nfd = unicodedata.normalize("NFD", chr(uni))
     if len(nfd) != 2 or not nfd[0].isupper():
@@ -102,6 +134,9 @@ def build_composites(font):
         g = font.createChar(uni)
         if len(g.references) or len(g.foreground):
             continue  # ya existe: no se reconstruye
+        if _por_piezas(font, g, uni):
+            built.append(g.glyphname)
+            continue
         # con acento propio de mayúscula no se usa build(), que tomaría el de minúscula
         if not _tiene_acento_mayuscula(font, uni):
             g.build()

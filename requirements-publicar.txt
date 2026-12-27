@@ -1,0 +1,6 @@
+# Para `mise run publicar` (scripts/16_publicar.py); instalar con el Python del sistema, no el de FontForge
+fontmake>=3.8
+ufoLib2>=0.16
+fonttools[woff]>=4.50
+ttfautohint-py>=0.5
+fontbakery[googlefonts]>=1.1

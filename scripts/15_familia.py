@@ -167,6 +167,12 @@ def grosor_nuevo(t, s0, s1):
     return max(nuevo, min(t, C.FILETE_MIN)) if k < 1 else nuevo
 
 
+def _encierra(c, caja):
+    """¿La caja cabe entera dentro del contorno? (una contraforma pequeña no es un punto)"""
+    b = H.bounds([_contorno(*c)])
+    return b[0] < caja[0] and b[1] < caja[1] and b[2] > caja[2] and b[3] > caja[3]
+
+
 def _zonas(glifo_bounds):
     z = [0, C.X_HEIGHT, C.CAP_HEIGHT, C.ASCENDER, C.DESCENDER, glifo_bounds[1], glifo_bounds[3]]
     return lambda y: any(abs(y - v) <= 14 for v in z)
@@ -209,7 +215,8 @@ def propuesta(contornos, s0, s1, ancho=1.0):
     for ci, (pts, segs) in enumerate(glifo):
         n = len(pts)
         x0, y0, x1, y1 = H.bounds([_contorno(*base[ci])])
-        if len(base) > 1 and max(x1 - x0, y1 - y0) < 1.5 * s0:     # punto: crece parejo desde su centro
+        hueco = any(cj != ci and _encierra(base[cj], (x0, y0, x1, y1)) for cj in range(len(base)))
+        if len(base) > 1 and not hueco and max(x1 - x0, y1 - y0) < 1.5 * s0:     # punto: crece parejo desde su centro
             d0 = max(x1 - x0, y1 - y0)
             f = 1 + 0.75 * (grosor_nuevo(d0, s0, s1) / d0 - 1)
             cx, cy = b[0] + ((x0 + x1) / 2 - b[0]) * ancho, (y0 + y1) / 2
@@ -387,6 +394,42 @@ def _normal(contornos, fundir=True):
     return [_contorno(*_nodos(c, fundir)) for c in contornos]
 
 
+def _con_extremos(cs):
+    """Contraformas con un nodo en cada extremo que les falte: sin él, una curva muy larga no se
+    puede adelgazar por el medio. La forma no cambia; los exteriores no se tocan."""
+    from fontTools.misc.bezierTools import splitCubicAtT
+    base = [_nodos(c) for c in cs]
+    out = []
+    for i, (pts, segs) in enumerate(base):
+        x0, y0, x1, y1 = H.bounds([cs[i]])
+        if not any(j != i and _encierra(base[j], (x0, y0, x1, y1)) for j in range(len(base))):
+            out.append(cs[i])
+            continue
+        np, ns, n = [], [], len(pts)
+        for k, s in enumerate(segs):
+            np.append(pts[k])
+            if s is None:
+                ns.append(None)
+                continue
+            q, ts = [pts[k], *s, pts[(k + 1) % n]], set()
+            for e in (0, 1):
+                a, b, c, d = (p[e] for p in q)
+                A, B, D = -a + 3 * b - 3 * c + d, 2 * (a - 2 * b + c), b - a
+                if abs(A) < 1e-9:
+                    r = [-D / B] if abs(B) > 1e-9 else []
+                else:
+                    disc = B * B - 4 * A * D
+                    r = [(-B + z * math.sqrt(disc)) / (2 * A) for z in (1, -1)] if disc >= 0 else []
+                ts |= {round(t, 4) for t in r if 0.12 < t < 0.88}
+            trozos = splitCubicAtT(*q, *sorted(ts)) if ts else [q]
+            for z, w in enumerate(trozos):
+                if z:
+                    np.append(tuple(w[0]))
+                ns.append((tuple(w[1]), tuple(w[2])))
+        out.append(_contorno(np, ns))
+    return out
+
+
 def dibujo():
     """({glifo: contornos}, {glifo: (lado izq., lado der.)}, {glifo: unicode}) del estilo dibujado.
     Sale de hojas/semilla/ si hay ESPACIADO para sus glifos; si no, de la fuente compilada."""
@@ -404,7 +447,7 @@ def dibujo():
                 L = C.LADOS_MAY if n[:1].isupper() else C.LADOS_MIN
                 lados[n] = tuple(L.get(v, v) for v in C.ESPACIADO[n])
             from fontTools.agl import toUnicode
-            return {n: _normal(c) for n, c in g.items()}, lados, {n: ord(toUnicode(n)) for n in g if "." not in n and len(toUnicode(n)) == 1}
+            return {n: _con_extremos(_normal(c)) for n, c in g.items()}, lados, {n: ord(toUnicode(n)) for n in g if "." not in n and len(toUnicode(n)) == 1}
     from fontTools.pens.recordingPen import DecomposingRecordingPen
     from fontTools.ttLib import TTFont
     src = C.FONT_OTF if C.FONT_OTF.exists() else C.ESTABLE_OTF
