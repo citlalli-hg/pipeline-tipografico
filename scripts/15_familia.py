@@ -3,9 +3,10 @@
     python pipeline/scripts/15_familia.py medir
         → en qué peso cae el dibujo, comparado con familias serif de texto publicadas
 
-    python pipeline/scripts/15_familia.py maestros [Estilo ...]
+    python pipeline/scripts/15_familia.py maestros [Estilo ...] [--notas notas.json]
         → hojas/familia/<Estilo>/: propuesta de cada maestro extremo en hojas SVG, para
           corregirla a mano en Affinity. No reemplaza una hoja que ya existe (--forzar).
+          --notas añade avisos en rojo por glifo (mismo formato que 14_correcciones.py; no se importan).
 
     python pipeline/scripts/15_familia.py construir [--salida CARPETA]
         → proofs/familia/: un OTF por estilo, la fuente variable y el informe familia.md
@@ -194,7 +195,7 @@ def propuesta(contornos, s0, s1, ancho=1.0):
         g1, nor, op = _grosor(q, e, ar1)
         vert = nor[1] ** 2                     # 1 = borde horizontal, 0 = borde vertical
         if g0 > limite:                        # no es un trazo: punta de remate, corte de vértice…
-            return asta * C.ARRASTRE_REMATE * (1 - vert), nor
+            return asta * C.ARRASTRE_REMATE * (1 - vert), nor, g0
         dif = grosor_nuevo(g0, s0, s1) - g1
         if zona(q[1]):
             h = 0.0                            # el borde sobre la línea no se mueve…
@@ -202,7 +203,7 @@ def propuesta(contornos, s0, s1, ancho=1.0):
             h = dif                            # …y el de enfrente absorbe todo el cambio
         else:
             h = dif / 2
-        return (1 - vert) * dif / 2 + vert * h, nor
+        return (1 - vert) * dif / 2 + vert * h, nor, g0
 
     out = []
     for ci, (pts, segs) in enumerate(glifo):
@@ -218,27 +219,39 @@ def propuesta(contornos, s0, s1, ancho=1.0):
                                  [q and (punto(q[0]), punto(q[1])) for q in base[ci][1]]))
             continue
         # desplazamiento de cada borde: rectas, uno solo (mediana); curvas, uno en cada extremo
-        ini, fin, canto = [], [], []
+        ini, fin, canto, costado = [], [], [], set()
         for i, s in enumerate(segs):
             corto = math.dist(pts[i], pts[(i + 1) % n]) < 0.4 * s0
             canto.append(False)
             if s is None or corto or _flecha(pts[i], s, pts[(i + 1) % n]) < 4:
-                m = sorted((mover(ci, i, t) for t in (0.12, 0.3, 0.5, 0.7, 0.88)), key=lambda r: r[0])[2]
+                ms = [mover(ci, i, t) for t in (0.12, 0.3, 0.5, 0.7, 0.88)]
+                m = sorted(ms, key=lambda r: r[0])[2]
+                fino = min(ms, key=lambda r: r[2])
+                if fino[2] < 0.6 * s0 and any(r[2] > limite for r in ms):   # costado de un remate vertical (E, T, z)
+                    m = fino
+                    if not corto:
+                        costado.add(i)
                 if corto and abs(m[1][0]) > 0.8:           # canto de un remate: va con el asta
-                    m = (asta * C.ARRASTRE_REMATE, (math.copysign(1, m[1][0]), 0.0))
+                    m = (asta * C.ARRASTRE_REMATE, (math.copysign(1, m[1][0]), 0.0), m[2])
                     canto[i] = True
+                elif corto and 0.2 * s0 < math.dist(pts[i], pts[(i + 1) % n]) < m[2] / 1.5:
+                    m = (0.0, m[1], m[2])                  # extremo de un terminal: conserva su largo
                 ini.append(m)
                 fin.append(m)
             else:
                 ini.append(mover(ci, i, 0.04))
                 fin.append(mover(ci, i, 0.96))
+        for i in costado:                          # el costado entero se mueve junto, hasta la esquina
+            for j in ((i - 1) % n, (i + 1) % n):
+                if canto[j] and ini[j][1][0] * ini[i][1][0] > 0.8:
+                    ini[j] = fin[j] = ini[i]
         nuevos, liso = [], []
         for i in range(n):
             j = (i - 1) % n
             _, ta = _en(pts[j], segs[j], pts[i], 1)
             _, tb = _en(pts[i], segs[i], pts[(i + 1) % n], 0)
             ang = math.degrees(math.atan2(ta[0] * tb[1] - ta[1] * tb[0], ta[0] * tb[0] + ta[1] * tb[1]))
-            (da, na), (db, nb) = fin[j], ini[i]
+            (da, na), (db, nb) = fin[j][:2], ini[i][:2]
             p = pts[i]
             if abs(ang) < 14:                  # nodo liso: manda la recta, si la hay
                 if canto[j]:
@@ -315,7 +328,56 @@ def propuesta(contornos, s0, s1, ancho=1.0):
             if sn[i]:
                 sn[i] = ((q[0] + u[0] * lb, q[1] + u[1] * lb), sn[i][1])
         out.append(_contorno(nuevos, sn))
-    return out
+    return _repasar(base, out, s0, s1)
+
+
+def _repasar(base, contornos, s0, s1, vueltas=8):
+    """Uniones de arcos con astas (n, h, m, u, b, d, p, q): si el arco quedó más fino de lo que
+    le toca, la unión se desliza sobre el borde del asta, con su asa. La forma no cambia."""
+    ar0 = _aristas(base)
+    metas = []
+    for ci, (pts, segs) in enumerate(base):
+        n = len(pts)
+        recta = [_flecha(pts[i], segs[i], pts[(i + 1) % n]) < 4 for i in range(n)]
+        for i in range(n):
+            if recta[i] or math.dist(pts[i], pts[(i + 1) % n]) < 1.1 * s0:
+                continue
+            for k, vecino, ts in ((0, (i - 1) % n, (0.12, 0.22, 0.32)), (1, (i + 1) % n, (0.88, 0.78, 0.68))):
+                a, b = pts[vecino], pts[(vecino + 1) % n]
+                if not recta[vecino] or math.dist(a, b) < 0.25 * s0:
+                    continue
+                _, d = _en(pts[i], segs[i], pts[(i + 1) % n], k)
+                m = math.hypot(*d) * math.dist(a, b) or 1
+                if abs((d[0] * (b[0] - a[0]) + d[1] * (b[1] - a[1])) / m) > 0.97:
+                    continue                                       # nodo liso: no es una unión
+                g = [_grosor(*_en(pts[i], segs[i], pts[(i + 1) % n], t), ar0)[0] for t in ts]
+                if min(g) < 0.62 * s0:
+                    q = g.index(min(g))
+                    metas.append((ci, i, k, vecino, ts[q], grosor_nuevo(g[q], s0, s1)))
+    gl = [_nodos(c, False) for c in contornos]
+    for _ in range(vueltas):
+        ar = _aristas(gl)
+        for ci, i, k, vecino, t, meta in metas:
+            pts, segs = gl[ci]
+            n = len(pts)
+            g, nor, _ = _grosor(*_en(pts[i], segs[i], pts[(i + 1) % n], t), ar)
+            falta = meta - g
+            if not 0.5 < falta < 0.5 * s0:
+                continue
+            a, b = pts[vecino], pts[(vecino + 1) % n]
+            m = math.dist(a, b)
+            u = ((b[0] - a[0]) / m, (b[1] - a[1]) / m)
+            c = u[0] * nor[0] + u[1] * nor[1]
+            if abs(c) < 0.25:
+                continue
+            e = max(-0.12 * s0, min(0.12 * s0, falta / 2 / c)) * 0.7
+            dx, dy = u[0] * e, u[1] * e
+            nodo = i if k == 0 else (i + 1) % n
+            pts[nodo] = (pts[nodo][0] + dx, pts[nodo][1] + dy)
+            par = list(segs[i])
+            par[k] = (par[k][0] + dx, par[k][1] + dy)
+            segs[i] = tuple(par)
+    return [_contorno(*c) for c in gl]
 
 
 # --- Lectura del dibujo --------------------------------------------------------------------------------
@@ -586,7 +648,7 @@ def medir():
         print(f"  {n:9} {a}–{b} %  → asta {a * C.X_HEIGHT / 100:.0f}–{b * C.X_HEIGHT / 100:.0f}")
 
 
-def exportar_maestros(cuales, forzar=False):
+def exportar_maestros(cuales, forzar=False, notas=None):
     e = estilos()
     g, lados, uni = dibujo()
     ms, _ = maestros(e, g, solo_propuesta=True)
@@ -612,6 +674,8 @@ def exportar_maestros(cuales, forzar=False):
                 continue
             man["familias"][fam] = H.escribir_hoja(fam, ms[m], adv, rev, H.guias_de(ms[m]), carpeta / f"{fam}.svg",
                                                    titulo=f"{m} · {fam}")
+            if notas:
+                K._capa_notas(carpeta / f"{fam}.svg", H.layout(fam, adv)[0], notas)
         (carpeta / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"{C.rel(carpeta)}: {len(man['familias'])} hojas (asta {e[m]['asta']})")
 
@@ -651,7 +715,12 @@ def main():
     if sys.argv[1] == "medir":
         medir()
     elif sys.argv[1] == "maestros":
-        exportar_maestros([a for a in args if not a.startswith("--")], "--forzar" in args)
+        notas = None
+        if "--notas" in args:
+            i = args.index("--notas")
+            notas = json.loads(Path(args[i + 1]).read_text(encoding="utf-8"))
+            del args[i:i + 2]
+        exportar_maestros([a for a in args if not a.startswith("--")], "--forzar" in args, notas)
     else:
         construir(args[args.index("--salida") + 1] if "--salida" in args else None)
 

@@ -59,6 +59,7 @@ mise run familia-maestros
 
 - **Mueve nodos; no los agregues ni los quites.** Si cambia el número de nodos, ese glifo ya no interpola: `construir` avisa y usa la propuesta.
 - Si una hoja ya existe, no se regenera (`-- --forzar` la reemplaza y pierde sus correcciones).
+- `-- --notas notas.json` añade avisos en rojo por glifo (el mismo formato de `mise run correcciones`; no se importan).
 - Si el dibujo cambia, regenera los maestros antes de corregirlos: la corrección va al final.
 
 Cómo se calcula la propuesta:
@@ -69,8 +70,12 @@ Cómo se calcula la propuesta:
 | `FILETE_MIN` (30) | Al aligerar, ningún filete baja de ahí |
 | Los bordes sobre una línea de altura no se mueven | Se conservan altura de x, mayúsculas, ascendentes, base y sobresaltos |
 | `ARRASTRE_REMATE` (0,85) | La punta del remate acompaña al asta |
+| Uniones de arco y asta (n, h, m, b, u…) | Si el arco queda más fino de lo que le toca, la unión se desliza por el asta: no se cierra en un pelo |
+| Terminales (z, s, E, T…) | El extremo conserva su largo y el costado se mueve entero: no se afilan |
 | Los puntos (i, j) crecen desde su centro | Siguen redondos |
 | Los lados siguen a la contraforma de la n | La Bold va más junta; la Light, más abierta |
+
+**Contraformas inclinadas.** Si una panza tiene el eje mucho más inclinado que las demás redondas (la a, por ejemplo), en el peso negro es un rasgo y en el ligero salta: el hueco crece y ya no lo contiene la masa. La propuesta no lo corrige; se endereza a mano en el maestro ligero, con los mismos nodos, y los estilos intermedios lo heredan en parte.
 
 Qué revisar a mano en una propuesta: uniones de arcos y astas, contraformas pequeñas (a, e, g), cruces de x, w y M, vértices de v y A, terminales, y remates que se acercan entre sí (m, x, M).
 
