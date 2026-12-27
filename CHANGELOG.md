@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Versalitas
+
+- `VERSALITAS` en `proyecto.py`: `16_publicar.py` añade versalitas a todos los pesos, con acentos, cifras y signos, las funciones `smcp` y `c2sc`, anclas y kerning. Salen de las mayúsculas con el grosor compensado, o de `hojas/versalitas/` cuando se corrigen a mano (`mise run versalitas-hojas`). Sin la opción nada cambia. Método en `docs/versalitas.md`.
+- `16_publicar.py`: las sustituciones de turco, rumano y catalán (`locl`) se aplicaban en todos los idiomas; ahora solo en el suyo (en turco, la ş conserva su cedilla).
+
 ## 2026-12-27 — Correcciones de un maestro
 
 - `14_correcciones.py generar … --maestro Bold`: la ronda corrige las hojas de ese maestro (`hojas/familia/Bold/`) en vez de las semillas, y `propagar` las devuelve ahí. Con `--propuesta` la hoja lleva un dibujo propuesto en negro y la silueta sugerida en rojo. Sin esas opciones nada cambia.

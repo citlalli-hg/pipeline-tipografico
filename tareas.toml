@@ -115,6 +115,10 @@ run = "python pipeline/scripts/15_familia.py construir"
 description = "Pone al día hojas/familia/<Estilo>/ con todas las semillas, sin perder lo corregido a mano"
 run = "python pipeline/scripts/16_publicar.py hojas"
 
+[versalitas-hojas]
+description = "Hojas de versalitas para corregir a mano (hojas/versalitas/), si proyecto.py define VERSALITAS"
+run = "python pipeline/scripts/16_publicar.py versalitas"
+
 [publicar]
 description = "Familia completa para publicar: TTF, OTF, WOFF2 y variable en fonts/"
 run = ["python pipeline/scripts/ff.py 04_build.py", "python pipeline/scripts/16_publicar.py construir"]
