@@ -19,10 +19,11 @@ Utilidades para proyecto/completar.py: el objeto `f` (Draft) y el módulo
 Solo requiere fontTools: funciona igual en Windows, macOS y Linux.
 """
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
-from fontTools.feaLib.builder import addOpenTypeFeatures
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
@@ -198,7 +199,8 @@ def save(f, features):
     fb.setupPost()
     FEA.parent.mkdir(exist_ok=True)
     FEA.write_text(features, encoding="utf-8")
-    addOpenTypeFeatures(fb.font, str(FEA))      # desde el archivo: resuelve include(kern.fea)
+    # la base aún no tiene las letras acentuadas: el kerning (include) se compila en 04_build.py
+    addOpenTypeFeaturesFromString(fb.font, re.sub(r"^\s*include\(.*?\);", "", features, flags=re.M))
     OUT.parent.mkdir(exist_ok=True)
     fb.save(str(OUT))
 
