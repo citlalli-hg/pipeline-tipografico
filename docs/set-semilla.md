@@ -69,6 +69,10 @@ Son las que en Sterna quedaron más débiles al construirlas, o de las que salen
 | **1 2 3 4 6 7** | las cifras con estructura propia | 0 (de O u o), 5 (brazo + panza del 3), 8, 9 (6 girado), ½ ¼ ¹ ² ³, % |
 | **&** | no tiene piezas comunes con nada | — |
 
+### Opcional: acentos de mayúscula
+
+Con `ACENTOS_MAYUSCULA = True` en `proyecto.py` hay una hoja más, `S15-acentos-mayusculas`, con **acute.case** y **tilde.case**. Se dibujan a su altura final sobre las mayúsculas, más bajos y anchos que los de minúscula. `mise run limpiar` los usa en Á É Í Ó Ú y Ñ; si a una marca le falta su versión `.case`, se sube el acento de minúscula, como antes.
+
 ## 5. Lo que se genera solo
 
 Con el set semilla dibujado, `mise run completar` (y `proyecto/completar.py`) arma:

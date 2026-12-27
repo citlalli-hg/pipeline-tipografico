@@ -9,6 +9,12 @@ Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabo
 - `docs/familia.md`: el método.
 - Ningún script existente cambia: la salida de las fuentes actuales es la misma.
 
+## 2026-12-27 — Acentos de mayúscula y avance común de cifras
+
+- `ACENTOS_MAYUSCULA` (por defecto `False`): hoja semilla `S15-acentos-mayusculas` con `acute.case` y `tilde.case`; `03_limpiar.py` arma con ellos las mayúsculas acentuadas, a la altura en que están dibujados. Las variantes con punto en el nombre se importan sin Unicode.
+- `AVANCE_CIFRAS` (por defecto `None`): avance común para las diez cifras, con la tinta centrada, al completar y al importar hojas.
+- Con los valores por defecto, la salida de las fuentes actuales es la misma.
+
 ## 2026-12-16 — Hojas de corrección a mano
 
 - `scripts/14_correcciones.py` (`mise run correcciones <glifos>`, `mise run propagar`): una ronda de corrección en `correcciones/<ronda>/` con solo los glifos pendientes, copiados de las hojas semilla (o de las de familia), con guías, referencias de control en gris y una capa opcional de notas y marcas (`--notas`). Al propagar, solo los glifos que cambiaron vuelven a su hoja de origen, respetando la escala y las transformaciones de Affinity; si la hoja de origen cambió después de generar la corrección, se marca conflicto y no se toca (`--forzar` para pasar por encima, `--simular` para solo informar). Informe en `propagacion.md`.

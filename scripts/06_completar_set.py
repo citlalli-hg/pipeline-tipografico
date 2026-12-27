@@ -113,9 +113,16 @@ def respace(f):
     for name in list(f.glyphs):
         cs = f.glyphs[name]
         lsb, rsb = side_value(name, "L"), side_value(name, "R")
-        if not cs or lsb is None:
+        if not cs:
             continue
         x0, _, x1, _ = bounds(cs)
+        if C.AVANCE_CIFRAS and name in C.DIGITS:      # avance común, tinta centrada
+            f.glyphs[name] = move(cs, dx=round((C.AVANCE_CIFRAS - (x1 - x0)) / 2) - x0)
+            f.adv[name] = C.AVANCE_CIFRAS
+            n += 1
+            continue
+        if lsb is None:
+            continue
         f.glyphs[name] = move(cs, dx=lsb - x0)
         f.adv[name] = round(x1 - x0 + lsb + rsb)
         n += 1
@@ -220,7 +227,7 @@ def main():
         limpiar_curvas(f, list(f.glyphs), "glifos de partida")
     features = run_hook(f) or FEATURES_MINIMAS
     limpiar_curvas(f)
-    spaced = respace(f) if C.ESPACIADO else 0
+    spaced = respace(f) if C.ESPACIADO or C.AVANCE_CIFRAS else 0
     save(f, features)
     report(f, spaced)
     print(f"{len(f.new)} glifos nuevos · {len(f.order)} en total → {C.rel(OUT)}")
