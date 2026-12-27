@@ -1,9 +1,9 @@
 # Para `mise run publicar` (scripts/16_publicar.py); instalar con el Python del sistema, no el de FontForge
+# Font Bakery va aparte (requirements.txt): sus versiones chocan con las de aquí
 fontmake>=3.8
 ufoLib2>=0.16
 fonttools[woff]>=4.50
 ttfautohint-py>=0.5
-fontbakery[googlefonts]>=1.1
 # Para `mise run micro` (scripts/17_microtipografia.py)
 numpy>=1.24
 uharfbuzz>=0.40
