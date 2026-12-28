@@ -127,6 +127,10 @@ run = "python pipeline/scripts/idiomas.py hojas"
 description = "Familia completa para publicar en fonts/: TTF, OTF, WOFF2 y, si no son fuentes separadas, la variable"
 run = ["python pipeline/scripts/ff.py 04_build.py", "python pipeline/scripts/16_publicar.py construir"]
 
+[muestra]
+description = "Página para ver y compartir la fuente: prueba de lectura y todos los glifos (proofs/muestra.html)"
+run = "python pipeline/scripts/18_muestra.py"
+
 [micro]
 description = "Última compuerta: microtipografía en bloques de texto (informe, PDF de impresión y prueba en pantalla)"
 run = "python pipeline/scripts/17_microtipografia.py todo"

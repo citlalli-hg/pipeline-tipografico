@@ -83,6 +83,8 @@ def _grosor(t, s0, letra):
 def propuesta(P, cs, s0, letra=""):
     """Mayúscula reducida a la altura de versalita, con los grosores de CURVA y no los de la escala."""
     k = C.VERSALITAS["alto"] / C.CAP_HEIGHT
+    limpio = P.F._normal(cs)
+    cs = limpio if [len(c) for c in limpio] != [len(c) for c in cs] else cs
     orig, (_, y0, _, y1) = cs, H.bounds(cs)
     grosor = P.F.grosor_nuevo
     P.F.grosor_nuevo = lambda t, a, b: _grosor(t, s0, letra) / k

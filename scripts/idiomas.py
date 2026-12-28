@@ -45,6 +45,7 @@ def _proyecto():
 def unir(cs):
     """Funde las piezas en un solo dibujo y quita astillas."""
     import pathops
+    from fontTools.pens.basePen import decomposeQuadraticSegment
     from fontTools.pens.recordingPen import RecordingPen
     H = importlib.import_module("11_hojas")
     for paso in (0, 1, 2, 3, 4):                       # con piezas casi coincidentes puede fallar: se redondea y se separa un pelo
@@ -61,8 +62,17 @@ def unir(cs):
                 raise
     rec = RecordingPen()
     p.draw(rec)
+    ops, ult = [], (0, 0)
+    for op, x in rec.value:                            # al fundir puede devolver curvas cuadráticas: se pasan a cúbicas
+        if op == "qCurveTo":
+            for c, q in decomposeQuadraticSegment(x):
+                ops.append(("curveTo", (tuple(u + 2 / 3 * (v - u) for u, v in zip(ult, c)), tuple(u + 2 / 3 * (v - u) for u, v in zip(q, c)), q)))
+                ult = q
+            continue
+        ops.append((op, x))
+        ult = x[-1] if x else ult
     out = []
-    for c in H.contours_of(rec.value):
+    for c in H.contours_of(ops):
         x0, y0, x1, y1 = H.bounds([c])
         if min(x1 - x0, y1 - y0) > 9 and (x1 - x0) * (y1 - y0) > 700:
             out.append(c)

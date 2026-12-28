@@ -483,7 +483,22 @@ def estilos():
 
 def nombres_maestros(e):
     n = list(e)
+    if C.SEPARADAS:                            # cada estilo es una fuente: todos, y cada uno después de aquellos de los que sale
+        orden, faltan = [C.ESTILO_DIBUJO], [x for x in n if x != C.ESTILO_DIBUJO]
+        while faltan:
+            listos = [x for x in faltan if all(d in orden for d in origen(e, x))]
+            if not listos:
+                sys.exit(f"«desde» de {', '.join(faltan)} no lleva a {C.ESTILO_DIBUJO}")
+            orden += listos
+            faltan = [x for x in faltan if x not in listos]
+        return orden
     return [x for x in dict.fromkeys([n[0], C.ESTILO_DIBUJO, n[-1]])]
+
+
+def origen(e, estilo):
+    """De qué estilo sale otro: («Bold»,) o, para prolongar un cambio, («Regular», «Light»)."""
+    d = e[estilo].get("desde", C.ESTILO_DIBUJO)
+    return (d,) if isinstance(d, str) else tuple(d)
 
 
 def hojas_de(estilo):

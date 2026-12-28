@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITULO__</title><meta name="claude:search" content="__BUSCA__"><style>__FUENTES__
+:root{color-scheme:light;--f:#fff;--t:#1a1a1a;--g:#666;--l:#ccc;--r:#c62f2f;--s:#f3f3f3}body.osc{color-scheme:dark;--f:#161616;--t:#e8e8e8;--g:#a0a0a0;--l:#444;--r:#ff8a80;--s:#242424}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:120px}body{margin:0;background:var(--f);color:var(--t);font-family:Muestra,serif;font-weight:400}
+nav{position:sticky;top:0;z-index:2;background:var(--f);border-bottom:1px solid var(--l);font:14px system-ui,sans-serif}
+.fr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px}.fr+.fr{padding-top:0}
+button,select,input[type=search]{font:inherit;color:var(--t);background:var(--f);border:1px solid var(--l);border-radius:4px;padding:7px 11px}button,select{cursor:pointer}input[type=range]{accent-color:var(--t)}
+button[aria-pressed=true]{background:var(--t);color:var(--f)}:focus-visible{outline:2px solid var(--r);outline-offset:2px}
+[role=tablist]{display:flex;gap:4px;margin-right:auto}[role=tab]{border:0;border-bottom:3px solid transparent;border-radius:0;padding:7px 4px;margin-right:14px;font-size:16px;color:var(--g)}[role=tab][aria-selected=true]{color:var(--t);border-color:var(--t)}
+label{display:flex;gap:6px;align-items:center;flex:none}[hidden]{display:none!important}
+main{padding:24px 16px 80px;max-width:1240px;margin:auto}h2{font:600 14px system-ui,sans-serif;color:var(--g);margin:44px 0 12px}
+header h1{font-weight:inherit;font-size:clamp(44px,9vw,84px);line-height:1;margin:8px 0 12px}header p{font-size:18px;line-height:1.45;max-width:60ch;margin:0}
+.fam p{margin:0;font-size:clamp(24px,4.6vw,44px);line-height:1.28}.lig{font-size:clamp(19px,2.6vw,26px);line-height:1.6;margin:0 0 6px;max-width:44em}.sc{font-variant-caps:small-caps}.asc{font-variant-caps:all-small-caps}
+#b{font-size:17px;line-height:1.45;width:65ch;max-width:100%}#b p{margin:0;hyphens:manual}#b p+p{text-indent:1.4em}#b.j{text-align:justify}#b.j p{hyphens:auto}
+body.wcag #b{line-height:1.5;letter-spacing:.12em;word-spacing:.16em}body.wcag #b p{margin-bottom:2em;text-indent:0}
+.fila{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;margin:0 0 14px}.fila span{font:13px/1.5 system-ui;color:var(--g)}.fila p{margin:0;line-height:1.4;max-width:65ch}.idi p{font-size:19px}
+.c p{margin:0 0 6px;overflow-wrap:anywhere}
+#glifos{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}#glifos h2{margin-top:0}#glifos section{margin-bottom:36px}
+.re{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:1px}
+.re button{border:0;border-radius:0;padding:0;height:68px;font:inherit;font-family:Muestra;font-size:30px;line-height:68px;text-align:center;overflow:hidden;box-shadow:0 0 0 1px var(--l);background:var(--f)}.re svg{height:68px;display:block;margin:auto}.re button:hover{background:var(--s)}.re button[aria-pressed=true]{background:var(--t);color:var(--f)}
+#ficha{position:sticky;top:118px;font:14px/1.5 system-ui,sans-serif}#ficha svg{width:100%;display:block;background:var(--s)}#ficha svg text{fill:var(--t);font-family:Muestra;font-weight:inherit}#ficha line{stroke:var(--r);stroke-width:2;opacity:.55}
+#ficha dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}#ficha dt{color:var(--g)}#ficha dd{margin:0;overflow-wrap:anywhere}#cu{color:var(--g)}
+@media(max-width:760px){.fr{gap:8px 10px;flex-wrap:nowrap}[role=tab]{margin-right:6px}.es{font-size:0;flex:0 1 auto}.es select{font-size:14px;max-width:112px}.txt{overflow-x:auto}.gli input,.gli select{flex:1 1 0}#cu{display:none}.fila{grid-template-columns:1fr;gap:2px}
+#glifos{display:block;padding-bottom:140px}#ficha{position:fixed;inset:auto 0 0;top:auto;z-index:2;background:var(--f);border-top:1px solid var(--l);display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}#ficha>div{display:flex;gap:10px;align-items:center;justify-content:space-between}#ficha dl{margin:0;font-size:13px;line-height:1.4;gap:2px 10px}}
+</style></head><body>
+<nav><div class="fr"><div role="tablist"><button role="tab" id="t-prueba" aria-controls="prueba" aria-selected="true">Prueba</button><button role="tab" id="t-glifos" aria-controls="glifos" aria-selected="false">Glifos</button></div>
+<label class="es">Estilo <select id="w"></select></label><button id="ot" aria-pressed="false">Oscuro</button></div>
+<div class="fr txt"><label>Cuerpo <input id="s" type="range" min="11" max="24" value="17"><output id="so">17 px</output></label><label>Medida <input id="m" type="range" min="30" max="85" value="65"><output id="mo">65</output></label><label>Interlínea <input id="i" type="range" min="110" max="180" value="145"><output id="io">1.45</output></label><button id="jt" aria-pressed="false">Justificar</button><button id="wt" aria-pressed="false">Espaciado WCAG</button></div>
+<div class="fr gli" hidden><input type="search" id="q" placeholder="Buscar: ñ, U+00F1, ntilde" aria-label="Buscar un glifo"><select id="g" aria-label="Grupo"></select><span id="cu"></span></div></nav>
+<main><div id="prueba" role="tabpanel" aria-labelledby="t-prueba"><header><h1>__FAMILIA__</h1><p>__INTRO__</p></header>
+<h2>La familia</h2><div class="fam">__ESTILOS__</div>__SECCIONES__
+<h2>Bloque de texto</h2><div id="b">__TEXTO__</div>
+<h2>Cascada de cuerpos</h2>__CASCADA__
+<h2>Letras que se confunden</h2><div class="c">__CONFUNDEN__</div></div>
+<div id="glifos" role="tabpanel" aria-labelledby="t-glifos" hidden><div id="re"></div><aside id="ficha"><svg viewBox="0 -1050 1000 1450" role="img" aria-label="Glifo elegido con sus líneas"></svg><div><dl></dl><button id="co">Copiar</button></div></aside></div></main>
+<script>{const D=__DATOS__,$=s=>document.querySelector(s),B=document.body,b=$('#b'),el=(t,p={},...h)=>{const e=Object.assign(document.createElement(t),p);e.append(...h);return e};
+const alt=(id,f)=>$(id).onclick=e=>e.currentTarget.setAttribute('aria-pressed',f());
+D.estilos.forEach((e,i)=>$('#w').append(el('option',{value:i,textContent:e.n})));
+const estilo=()=>{const e=D.estilos[$('#w').value];B.style.fontWeight=e.w;B.style.fontStyle=e.i?'italic':'normal';ficha()};
+$('#s').oninput=()=>{b.style.fontSize=$('#s').value+'px';$('#so').value=$('#s').value+' px'};
+$('#m').oninput=()=>{b.style.width=$('#m').value*D.car+'em';$('#mo').value=$('#m').value};
+const inter=()=>{b.style.lineHeight=B.classList.contains('wcag')?'':$('#i').value/100;$('#io').value=($('#i').value/100).toFixed(2)};$('#i').oninput=inter;
+alt('#jt',()=>b.classList.toggle('j'));alt('#ot',()=>B.classList.toggle('osc'));alt('#wt',()=>{const v=B.classList.toggle('wcag');inter();return v});
+const G=[];let act=null;const N='http://www.w3.org/2000/svg',traza=d=>{const p=document.createElementNS(N,'path');p.setAttribute('d',d);p.setAttribute('transform','scale(1 -1)');p.setAttribute('fill','currentColor');return p};
+D.grupos.forEach(([n,cs],k)=>{$('#g').append(el('option',{value:k,textContent:`${n} (${cs.length})`}));const r=el('div',{className:'re'}),s=el('section',{},el('h2',{textContent:`${n} · ${cs.length}`}),r);
+cs.forEach(c=>{const[t,nom,cod,f,uni,d,av]=c,x=el('button',{textContent:t,title:nom+(cod?' · '+cod:'')});if(f)x.style.fontFeatureSettings=f.split(',').map(v=>`"${v}"`).join();if(d){const v=document.createElementNS(N,'svg');v.setAttribute('viewBox',`${av/2-900} -1300 1800 2100`);v.append(traza(d));x.append(v)}x.onclick=()=>{act=G.find(y=>y.x===x);ficha()};r.append(x);G.push({x,c,s,k,b:[t,nom,cod,uni].join(' ').toLowerCase()})});$('#re').append(s)});
+$('#g').prepend(el('option',{value:'',textContent:`Todos (${G.length})`}));$('#g').value='';
+const S=$('#ficha svg');
+const ficha=()=>{if(!act)return;const[t,nom,cod,f,uni,d,av]=act.c;$('#co').hidden=!t;G.forEach(y=>y.x.setAttribute('aria-pressed',y===act));S.replaceChildren();
+D.lineas.forEach(([,y])=>{const l=document.createElementNS(N,'line');for(const[k,v]of Object.entries({x1:0,x2:1000,y1:-y,y2:-y}))l.setAttribute(k,v);S.append(l)});
+if(d){const p=traza(d);p.setAttribute('transform',`translate(${500-av/2} 0) scale(1 -1)`);S.append(p)}const x=document.createElementNS(N,'text');x.textContent=t;x.setAttribute('font-size',1000);x.setAttribute('text-anchor','middle');x.setAttribute('x',500);if(f)x.style.fontFeatureSettings=f.split(',').map(v=>`"${v}"`).join();S.append(x);
+let a=av||0;if(!d)try{a=Math.round(x.getComputedTextLength())}catch(e){}if(a>960){x.setAttribute('font-size',960000/a)}
+$('#ficha dl').replaceChildren(...[['Glifo',nom],['Código',cod||'sin código'],['Unicode',uni],['Función',f],['Avance',a?a+' u':'']].filter(v=>v[1]).flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{textContent:v})]))};
+const busca=()=>{const v=$('#q').value.trim(),q=v.toLowerCase(),k=$('#g').value;let n=0;G.forEach(y=>{const si=(k===''||+k===y.k)&&(!q||([...v].length===1?y.c[0]===v:y.b.includes(q)));y.x.hidden=!si;if(si)n++});
+document.querySelectorAll('#re section').forEach(s=>s.hidden=!s.querySelector('button:not([hidden])'));$('#cu').textContent=n?`${n} glifo${n>1?'s':''}`:'Ningún glifo coincide. Prueba con el carácter, su código o su nombre.'};
+$('#q').oninput=busca;$('#g').onchange=()=>{busca();scrollTo(0,0)};
+$('#co').onclick=async()=>{try{await navigator.clipboard.writeText(act.c[0].replace('◌',''));$('#co').textContent='Copiado'}catch(e){$('#co').textContent='No se pudo copiar'}setTimeout(()=>$('#co').textContent='Copiar',1500)};
+const tabs=['prueba','glifos'],ver=t=>{tabs.forEach(n=>{$('#'+n).hidden=n!==t;$('#t-'+n).setAttribute('aria-selected',n===t);$('#t-'+n).tabIndex=n===t?0:-1});$('.txt').hidden=t!=='prueba';$('.gli').hidden=t!=='glifos';ficha();scrollTo(0,0);try{history.replaceState(null,'','#'+t)}catch(e){}};
+tabs.forEach((n,i)=>{$('#t-'+n).onclick=()=>ver(n);$('#t-'+n).onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const o=tabs[1-i];ver(o);$('#t-'+o).focus()}}});
+$('#w').onchange=estilo;$('#w').value=D.inicial;act=G.find(y=>y.c[0]==='a')||G[0];$('#m').oninput();busca();estilo();document.fonts.ready.then(ficha);if(location.hash==='#glifos')ver('glifos')}</script></body></html>

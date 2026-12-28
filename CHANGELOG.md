@@ -2,6 +2,12 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Familias de más pesos y página de muestra
+
+- `ESTILOS`: con `SEPARADAS`, `desde` dice de qué estilo sale cada uno; con dos, interpola o prolonga nodo a nodo (contornos, lados y kerning). `cifras`: avance tabular por estilo. Ver `docs/familia.md`.
+- `mise run muestra`: página HTML para cualquier fuente, con prueba de lectura y pestaña de todos los glifos. Ver `docs/muestra.md`.
+- Fuentes separadas: la barra del − y del ÷ mide lo que la del +; nombres para que Office agrupe cada peso con su itálica; `ITALICA["kern"]` para pares que solo chocan en la itálica.
+
 ## 2026-12-27 — Todos los idiomas latinos
 
 - `IDIOMAS = True` y `proyecto/idiomas.py`: letras base nuevas armadas con las piezas de cada fuente, marcas con anclas y todas las letras precompuestas, con versalitas y kerning. Hojas para corregir con `mise run idiomas-hojas`. Método en `docs/idiomas.md`. Sin la opción nada cambia.
