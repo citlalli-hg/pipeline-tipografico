@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Lados por peso
+
+- `ESTILOS` acepta `lados`: cuánto se cierran los lados de un maestro al engrosar (`15_familia.py`, `16_publicar.py`). Sin él nada cambia.
+- `16_publicar.py`: al cambiar de peso, los cortes de los vértices conservan su altura, las tildes engrosan sin perder la onda y la viñeta sigue redonda.
+
 ## 2026-12-27 — Microtipografía, última compuerta
 
 - `scripts/17_microtipografia.py` y `scripts/micro.py`: gris por letra, blanco entre letras, efecto de rayas, justificado por párrafo (español e inglés), cuerpos mínimos y letras que se confunden en pantalla, comparados con nueve familias serif de texto (`scripts/referencias_micro.json`). Genera informe, PDF de impresión y página de prueba en pantalla. Tareas `micro`, `micro-medir`, `micro-espaciado` y `micro-estricto`; en Actions corre como informativa si hay `ESTILOS`.

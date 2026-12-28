@@ -72,7 +72,7 @@ def grupos(cs):
 def _es_disco(cs, s0):
     x0, y0, x1, y1 = H.bounds(cs)
     a, b = x1 - x0, y1 - y0
-    return len(cs) == 1 and max(a, b) < 1.5 * s0 and abs(a - b) < .12 * max(a, b) and abs(_area(cs[0])) / (a * b) > .45 \
+    return len(cs) == 1 and max(a, b) < 2.5 * s0 and abs(a - b) < .12 * max(a, b) and abs(_area(cs[0])) / (a * b) > .45 \
         and any(op == "curveTo" for op, _ in cs[0])
 
 
@@ -103,7 +103,37 @@ def pesar(cs, s0, s1, ancho):
             nuevo = [[(op, tuple((x + dx, y) for x, y in a)) for op, a in c] for c in F.propuesta(pz, s0, s1, ancho)]
         for i, c in zip(g, nuevo):
             out[i] = c
+    return a_su_altura(cs, out)
+
+
+def a_su_altura(cs, nuevo):
+    """Los nodos más altos y más bajos del dibujo conservan su altura exacta: el corte de un vértice
+    (v, w, A, M) no se inclina al engrosar. Las asas acompañan a su nodo."""
+    _, y0, _, y1 = H.bounds(cs)
+    out = []
+    for c, d in zip(cs, nuevo):
+        dy = [a[-1][1] - e[-1][1] if a and min(abs(a[-1][1] - y0), abs(a[-1][1] - y1)) < 1.5 else 0
+              for (_, a), (_, e) in zip(c, d)]
+        r = []
+        for i, (op, e) in enumerate(d):
+            if op == "curveTo":
+                ant = dy[i - 1]
+                e = ((e[0][0], e[0][1] + ant), (e[1][0], e[1][1] + dy[i]), (e[2][0], e[2][1] + dy[i]))
+            elif e:
+                e = tuple((x, y + dy[i]) for x, y in e)
+            r.append((op, e))
+        out.append(r)
     return out
+
+
+ONDAS = ("tilde", "tilde.case", "asciitilde")
+
+
+def onda(cs, s0, s1, ancho):
+    """La tilde es una onda sin astas: engrosa a lo alto, entera, para no perder la curva."""
+    x0, y0, _, y1 = H.bounds(cs)
+    k, cy = (s1 / s0) ** .6, (y0 + y1) / 2
+    return [[(op, tuple((x0 + (x - x0) * ancho, cy + (y - cy) * k) for x, y in a)) for op, a in c] for c in cs]
 
 
 def _mover(cs, dx=0, dy=0):
@@ -149,7 +179,7 @@ def maestros(solo=None, crudos=False):
             out[m] = (g, adv)
             continue
         s1, ancho = e[m]["asta"], e[m].get("ancho", 1.0)
-        nuevo = {n: pesar(cs, s0, s1, ancho) for n, cs in g.items()}
+        nuevo = {n: onda(cs, s0, s1, ancho) if n in ONDAS else pesar(cs, s0, s1, ancho) for n, cs in g.items()}
         for n, cs in F.hojas_de(m).items():
             if solo is not None and n not in solo.get(m, ()):
                 continue
@@ -157,7 +187,8 @@ def maestros(solo=None, crudos=False):
                 nuevo[n] = cs
             elif n in g:
                 avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
-        f = (F.medida_n(nuevo["n"])[1] / F.medida_n(g["n"])[1]) ** .8
+        # más negra → más junta: los lados siguen a la contraforma, o al valor «lados» del estilo
+        f = e[m].get("lados") or (F.medida_n(nuevo["n"])[1] / F.medida_n(g["n"])[1]) ** .8
         na, ng = {}, {}
         for n, cs in nuevo.items():
             if not cs:

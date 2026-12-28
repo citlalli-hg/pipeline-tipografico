@@ -540,9 +540,9 @@ def _mezcla(a, b, t):
              for (op, x), (_, y) in zip(c, d)] for c, d in zip(a, b)]
 
 
-def _lados(glifos, g, lados):
-    """Lados del maestro: siguen a la contraforma de la n (más negra → más junta)."""
-    f = (medida_n(glifos["n"])[1] / medida_n(g["n"])[1]) ** 0.8
+def _lados(glifos, g, lados, f=None):
+    """Lados del maestro: siguen a la contraforma de la n (más negra → más junta), o a `f`."""
+    f = f or (medida_n(glifos["n"])[1] / medida_n(g["n"])[1]) ** 0.8
     return {n: (l * f if l > 0 else l, r * f if r > 0 else r) for n, (l, r) in lados.items()}
 
 
@@ -727,7 +727,7 @@ def construir(salida=None):
     e = estilos()
     g, lados, uni = dibujo()
     ms, avisos = maestros(e, g)
-    lm = {m: _lados(x, g, lados) for m, x in ms.items()}
+    lm = {m: _lados(x, g, lados, 1.0 if m == C.ESTILO_DIBUJO else e[m].get("lados")) for m, x in ms.items()}
     kern = _kern(set(g))
     carpeta = Path(salida) if salida else C.PROOFS / "familia"
     carpeta.mkdir(parents=True, exist_ok=True)
