@@ -61,6 +61,9 @@ ESPACIADO = {}
 # alto: entre 1,08 y 1,2 veces la altura de x; ancho: cuánto más anchas que la mayúscula reducida.
 # VERSALITAS = {"alto": 565, "ancho": 1.08}
 
+# --- Todos los idiomas latinos (opcional, ver pipeline/docs/idiomas.md) ---------------------------
+# IDIOMAS = True                 # pide SEPARADAS y un proyecto/idiomas.py con las letras base nuevas
+
 # --- Publicación (opcional, ver pipeline/docs/publicar.md) --------------------------------------
 # METRICAS_LINEA = (960, -280)   # interlineado común: por encima del acento más alto y debajo de lo más bajo
 # LICENCIA = "OFL"               # o el texto de una licencia comercial, con LICENCIA_URL

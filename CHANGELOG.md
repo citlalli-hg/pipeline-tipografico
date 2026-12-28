@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Todos los idiomas latinos
+
+- `IDIOMAS = True` y `proyecto/idiomas.py`: letras base nuevas armadas con las piezas de cada fuente, marcas con anclas y todas las letras precompuestas, con versalitas y kerning. Hojas para corregir con `mise run idiomas-hojas`. Método en `docs/idiomas.md`. Sin la opción nada cambia.
+
 ## 2026-12-27 — Cuadritos en el menú de fuentes de Office
 
 - `16_publicar.py`: griego y cirílico solo se declaran si la fuente cubre el alfabeto. Con Δ, Ω y π sueltas, Word mostraba □□□ junto al nombre. También se llena PANOSE. Los dibujos no cambian.
