@@ -57,3 +57,7 @@ ESPACIADO = {}
 # METRICAS_LINEA = (960, -280)   # interlineado común: por encima del acento más alto y debajo de lo más bajo
 # LICENCIA = "OFL"               # o el texto de una licencia comercial, con LICENCIA_URL
 # FUNDICION, URL, DESCRIPCION, AUTOHINT = "Nombre", "https://…", "Texto", True
+
+# --- Microtipografía (opcional, ver pipeline/docs/microtipografia.md) ----------------------------
+# AJUSTE_LADOS = {"a": (10, -24)}   # propuesta de `mise run micro-espaciado`, sobre ESPACIADO
+# MICRO = {"cuerpo_pt": 8}          # solo los umbrales que cambian

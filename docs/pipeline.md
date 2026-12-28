@@ -23,6 +23,8 @@ Resumen del proceso. La versión completa, con metodología y bibliografía, est
 7d. **Escalar a familia** — `mise run familia-medir` dice qué peso es el dibujo; con `ESTILOS` en `proyecto.py`, `mise run familia-maestros` propone los estilos extremos para corregirlos a mano y `mise run familia` interpola los demás y arma la fuente variable (→ [familia.md](familia.md)).
 8. **OpenType** — `sources/features.fea`: `case`, `liga`, `calt`.
 9. **Build y QA** — OTF, TTF, WOFF2, Font Bakery y pruebas impresas de cabeza, en espejo y desenfocadas. → `pipeline/scripts/04_build.py`, `pipeline/scripts/05_pruebas.py`
+10. **Publicar** — familia completa con todos los glifos en TTF, OTF, WOFF2 y variable: `mise run publicar` (→ [publicar.md](publicar.md)).
+11. **Microtipografía (última compuerta)** — ¿la familia forma buenos bloques de texto en papel y pantalla? Gris, blancos entre letras, justificado, cuerpos mínimos y prueba de lectura: `mise run micro` → `proofs/microtipografia/` (→ [microtipografia.md](microtipografia.md)). Sin pasarla no se lanza.
 
 ## Bibliografía principal
 
@@ -34,3 +36,4 @@ Resumen del proceso. La versión completa, con metodología y bibliografía, est
 - Gerard Unger — *Theory of Type Design*
 - Chris Campe y Ulrike Rausch — *Designing Fonts*
 - *Design With FontForge* (designwithfontforge.com)
+- Microtipografía y legibilidad: ver [microtipografia.md](microtipografia.md#bibliografía)

@@ -104,6 +104,25 @@ URL = None                  # sitio de la fundición
 DESCRIPCION = None          # texto de la tabla name (ID 10)
 AUTOHINT = True             # ttfautohint en los TTF estáticos
 
+# Microtipografía (17_microtipografia.py, docs/microtipografia.md): umbrales de la última compuerta.
+MICRO = {
+    "espacio": (0.167, 0.25, 0.333),   # espacio de palabra en em: mínimo, óptimo, máximo
+    "justificado": (0.80, 1.33),       # cuánto puede encoger y crecer el espacio al justificar
+    "medidas": (40, 45, 50, 55, 60, 65, 70, 75),   # caracteres por renglón que se componen
+    "medida_base": 65,                 # la medida en la que el bloque tiene que salir bien
+    "aire": 0.02,                      # ± que pueden absorber interletra y escala de glifo por renglón
+    "fuera_max": 5,                    # % de renglones que pueden salirse de «justificado», ya con «aire»
+    "guiones_seguidos": 2,
+    "rios_max": 5,                     # espacios encadenados en 4 renglones, por cada 100
+    "letra": 6,                        # desvío de gris de una letra (%) desde el que se avisa
+    "filete_pt": 0.25,                 # filete más fino que aguanta la impresión
+    "cuerpo_pt": 9,                    # cuerpo de texto más pequeño que debe funcionar en papel
+    "pantalla_cm": 50, "pixel_mm": 0.2,
+    "freno": 2.0, "lado_max": 30, "lado_min": 5,   # propuesta de espaciado
+}
+# Unidades que se suman a los lados (izquierdo, derecho) de una letra en toda la familia, sobre ESPACIADO.
+AJUSTE_LADOS = {}
+
 # Texto para el PDF de pruebas
 TEXTO_PRUEBAS = ("La tipografía nace del trazo, del ritmo y del blanco entre las letras. "
                  "¿Quién lee sin ver la forma? Pingüino, ñandú, árbol, café.")
@@ -180,11 +199,17 @@ if _spec_path.is_file():
     _mod = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_mod)
     for _k, _v in vars(_mod).items():
-        if _k.isupper():
+        if _k == "MICRO":
+            MICRO = {**MICRO, **_v}            # el proyecto cambia solo los umbrales que diga
+        elif _k.isupper():
             globals()[_k] = _v
 
 # --- Derivados ----------------------------------------------------------------------------
 SLUG = SLUG or FAMILY.lower()
+for _n, (_i, _d) in AJUSTE_LADOS.items():
+    if _n in ESPACIADO:
+        _t = LADOS_MAY if _n[:1].isupper() else LADOS_MIN
+        ESPACIADO[_n] = tuple(_t.get(_v, _v) + _k for _v, _k in zip(ESPACIADO[_n], (_i, _d)))
 COPYRIGHT = COPYRIGHT or f"Copyright (c) 2026, {DESIGNER}."
 SEMILLA = tuple(SEMILLA) + tuple(SEMILLA_EXTRA)
 if ACENTOS_MAYUSCULA:

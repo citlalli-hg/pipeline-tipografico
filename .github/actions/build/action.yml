@@ -37,6 +37,16 @@ runs:
       if: steps.maestro.outputs.existe == 'true'
       shell: bash
       run: python3 pipeline/scripts/05_pruebas.py
+    - name: Familia y microtipografía (informativo; solo si el proyecto define ESTILOS)
+      if: steps.maestro.outputs.existe == 'true'
+      shell: bash
+      run: |
+        if python3 -c "import sys; sys.path.insert(0,'pipeline/scripts'); import config as C; sys.exit(0 if C.ESTILOS else 1)"; then
+          python3 -m venv --system-site-packages /tmp/publicar && /tmp/publicar/bin/pip install -q -r pipeline/requirements-publicar.txt \
+            && /tmp/publicar/bin/python pipeline/scripts/16_publicar.py construir \
+            && /tmp/publicar/bin/python pipeline/scripts/17_microtipografia.py todo \
+            || echo "La familia o la microtipografía no terminaron; ver el registro"
+        fi
     - name: Publicar resultados
       if: steps.maestro.outputs.existe == 'true'
       uses: actions/upload-artifact@v4

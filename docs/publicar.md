@@ -33,6 +33,8 @@ En `proyecto.py`: `LICENCIA = "OFL"`, o el texto de la licencia comercial más `
 
 ## Comprobar
 
+Font Bakery se instala aparte, con `pip install "fontbakery[googlefonts]"` en un entorno propio. Antes, la compuerta de microtipografía: `mise run micro-estricto` (→ [microtipografia.md](microtipografia.md)).
+
 ```
 fontbakery check-googlefonts fonts/ttf/*.ttf
 fontbakery check-googlefonts "fonts/variable/Familia[wght].ttf"
