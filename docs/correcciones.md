@@ -50,6 +50,12 @@ Si hay conflictos, la ronda queda abierta; las demás letras sí se copian.
 - `lineas`: `[y, etiqueta]` — línea horizontal punteada a la altura `y` (unidades de fuente).
 - `marcas`: `[x1, y1, x2, y2, etiqueta]` — segmento en unidades del glifo (origen en la celda).
 
+## Corregir otro peso
+
+`mise run correcciones n o c -- --maestro Bold` arma la ronda con las hojas de ese maestro (`hojas/familia/Bold/`) y `propagar` devuelve ahí los cambios; las semillas no se tocan. En esas letras se pueden mover nodos y asas, pero no añadir ni quitar: tienen que coincidir con los del dibujo.
+
+`--propuesta propuesta.json` pone en la hoja un dibujo propuesto (`dibujos`) y, encima, la silueta sugerida en rojo (`siluetas`). La silueta no se importa. El negro sí se propaga aunque se deje igual, porque ya es distinto de la hoja de origen.
+
 ## Archivos de Affinity
 
 El SVG es la fuente. Los `.afdesign` son archivos de trabajo locales y no van al repo (`.gitignore`); nunca exportes desde un `.afdesign` viejo encima de una hoja: pisarías las correcciones que llegaron después.
