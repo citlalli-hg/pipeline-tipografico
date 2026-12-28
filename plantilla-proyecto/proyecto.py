@@ -52,3 +52,8 @@ ESPACIADO = {}
 # asta = grosor del asta de la n; ESTILO_DIBUJO = el estilo que está dibujado.
 # ESTILOS = {"Regular": {"wght": 400, "asta": 88}, "Bold": {"wght": 700, "asta": 144, "ancho": 1.07}}
 # ESTILO_DIBUJO = "Regular"
+
+# --- Publicación (opcional, ver pipeline/docs/publicar.md) --------------------------------------
+# METRICAS_LINEA = (960, -280)   # interlineado común: por encima del acento más alto y debajo de lo más bajo
+# LICENCIA = "OFL"               # o el texto de una licencia comercial, con LICENCIA_URL
+# FUNDICION, URL, DESCRIPCION, AUTOHINT = "Nombre", "https://…", "Texto", True

@@ -95,6 +95,15 @@ FILETE_MIN = 30             # al aligerar, ningún filete baja de aquí
 ARRASTRE_REMATE = 0.85      # cuánto acompaña la punta del remate al borde del asta (1 = vuelo constante)
 ESPACIO_PALABRA = 250       # ancho del espacio en las fuentes de la familia
 
+# Publicación (16_publicar.py, docs/publicar.md). Vacío = no se escribe en la fuente.
+METRICAS_LINEA = None       # (ascendente, descendente negativo) de typo y hhea; None = ASCENT y -DESCENT
+LICENCIA = None             # "OFL" o el texto de una licencia comercial
+LICENCIA_URL = None         # dirección de la licencia comercial (con "OFL" se pone sola)
+FUNDICION = None            # nombre comercial de la fundición; None = DESIGNER
+URL = None                  # sitio de la fundición
+DESCRIPCION = None          # texto de la tabla name (ID 10)
+AUTOHINT = True             # ttfautohint en los TTF estáticos
+
 # Texto para el PDF de pruebas
 TEXTO_PRUEBAS = ("La tipografía nace del trazo, del ritmo y del blanco entre las letras. "
                  "¿Quién lee sin ver la forma? Pingüino, ñandú, árbol, café.")
