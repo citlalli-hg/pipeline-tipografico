@@ -21,6 +21,8 @@ Ocho familias serif publicadas con versalitas (Alegreya, Cormorant Garamond, EB 
 
 Se dibujan una sola vez, en el estilo dibujado: aquí sí se pueden añadir o quitar nodos, porque los demás pesos parten de esta hoja.
 
+El grosor de cada trazo sigue `CURVA` en `scripts/versalitas.py`: los remates y las astas delgadas suben y los finos de las redondas bajan, para que convivan con las minúsculas. `"gruesos": {"N": .86}` en `VERSALITAS` cambia el de una letra.
+
 ## Cómo se usan
 
 - `smcp`: minúsculas → versalitas. En la web, `font-variant-caps: small-caps`.

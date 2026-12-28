@@ -10,3 +10,4 @@ uharfbuzz>=0.40
 freetype-py>=2.3
 pyphen>=0.14
 reportlab>=4
+skia-pathops            # une los trazos de cada fuente separada

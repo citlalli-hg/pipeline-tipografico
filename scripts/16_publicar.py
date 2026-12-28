@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import composicion as CO  # noqa: E402
 import config as C  # noqa: E402
+import italica as IT  # noqa: E402
 import versalitas as V  # noqa: E402
 
 F = importlib.import_module("15_familia")
@@ -150,6 +151,10 @@ def _mover(cs, dx=0, dy=0):
     return [[(op, tuple((x + dx, y + dy) for x, y in a)) for op, a in c] for c in cs]
 
 
+PROPIA = [[-9999, -9999]]      # huella que nunca coincide: el glifo se dibujó o corrigió a mano
+DOBLES = {}      # {glifo: otros caracteres que comparten su dibujo}
+
+
 def leer_dibujo(versalitas=True):
     """({glifo: contornos en su sitio}, {glifo: avance}, {glifo: unicode}) del estilo dibujado, sin acentuadas."""
     from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -157,7 +162,12 @@ def leer_dibujo(versalitas=True):
     if not C.FONT_OTF.exists():
         sys.exit(f"falta {C.rel(C.FONT_OTF)}: corre antes `mise run build`")
     t = TTFont(str(C.FONT_OTF))
-    gs, cmap = t.getGlyphSet(), {n: u for u, n in t.getBestCmap().items()}
+    gs, cmap = t.getGlyphSet(), {}
+    DOBLES.clear()
+    for u, n in sorted(t.getBestCmap().items()):       # un glifo puede servir a dos caracteres (— y ―)
+        if n in cmap:
+            DOBLES.setdefault(n, []).append(u)
+        cmap.setdefault(n, u)
     letras, _, _ = F.dibujo()
     comp = set(C.COMPOSITES)
     g, adv, uni = {}, {}, {}
@@ -195,10 +205,17 @@ def maestros(solo=None, crudos=False):
         for n, cs in F.hojas_de(m).items():
             if solo is not None and n not in solo.get(m, ()):
                 continue
-            if n in g and F.compatible(cs, g[n]):
+            if n in g and (C.SEPARADAS or F.compatible(cs, g[n])):
                 nuevo[n] = cs
             elif n in g:
                 avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
+        if C.VERSALITAS:
+            V.de_maestro(sys.modules[__name__], nuevo, g, uni, s1)
+        if C.SEPARADAS:                                # ¡ y ¿ son ! y ? de este mismo peso, con medio giro
+            for n, b in (("exclamdown", "exclam"), ("questiondown", "question")):
+                if nuevo.get(b) and nuevo.get(n):
+                    x0, _, x1, _ = H.bounds(nuevo[b])
+                    nuevo[n] = [[(op, tuple((x0 + x1 - x, C.X_HEIGHT - y) for x, y in a)) for op, a in c] for c in nuevo[b]]
         # más negra → más junta: los lados siguen a la contraforma, o al valor «lados» del estilo
         f = e[m].get("lados") or (F.medida_n(nuevo["n"])[1] / F.medida_n(g["n"])[1]) ** .8
         na, ng = {}, {}
@@ -219,6 +236,10 @@ def maestros(solo=None, crudos=False):
         out[m] = (ng, na)
     from contornos import reverse
     girar = {}
+    if C.SEPARADAS:
+        sentido = lambda cs: [c if (_area(c) > 0) == (sum(_dentro(c, d) for d in cs) % 2 == 0) else reverse(c) for c in cs]  # noqa: E731
+        out = {m: ({n: sentido(cs) for n, cs in x.items()}, av) for m, (x, av) in out.items()} if not crudos else out
+        crudos = True
     for n, cs in g.items():                            # exteriores antihorarios y contraformas horarias
         girar[n] = [(_area(c) > 0) != (sum(_dentro(c, d) for d in cs) % 2 == 0) for c in cs]
     out = {m: ({n: [reverse(c) if r else c for c, r in zip(cs, girar[n])] for n, cs in x.items()}, av)
@@ -258,11 +279,41 @@ def hojas(conservar=()):
         man = {"semilla": True, "maestro": m, "asta": e[m]["asta"], "familias": {}, "anchos": adv, "familias_extra": {}}
         for fam, spec in H.FAMILIAS_SEMILLA.items():
             if any(n in g for n in spec["glifos"]):
-                man["familias"][fam] = H.escribir_hoja(fam, g, adv, uni, H.guias_de(g), carpeta / f"{fam}.svg", titulo=f"{m} · {fam}")
+                hu = H.escribir_hoja(fam, g, adv, uni, H.guias_de(g), carpeta / f"{fam}.svg", titulo=f"{m} · {fam}")
+                # lo corregido a mano queda marcado para siempre: si se firmara con su dibujo actual, la
+                # siguiente vez pasaría por generado y se perdería
+                man["familias"][fam] = {n: (PROPIA if n in solo[m] else h) for n, h in hu.items()}
         (carpeta / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"{C.rel(carpeta)}: {len(man['familias'])} hojas · conservadas: {' '.join(sorted(solo[m])) or 'ninguna'}")
+    if C.ITALICA:
+        _hojas_italicas(ms if not C.SEPARADAS else maestros()[1], uni, semillas)
     for a in avisos:
         print("AVISO:", a)
+
+
+def _hojas_italicas(ms, uni, semillas):
+    """Hojas de las itálicas, dibujadas ya inclinadas; lo corregido a mano se conserva."""
+    import json
+    for m in ms:
+        dir_ = F.HOJAS_FAMILIA / IT.carpeta(m)
+        man = F.K._manifiesto(dir_)
+        firmas = {n: s for f in (man or {}).get("familias", {}).values() for n, s in f.items()}
+        propias = {n for n, cs in F.hojas_de(IT.carpeta(m)).items() if firmas.get(n) and not H.same(cs, firmas[n])}
+        gi, ai = IT.maestro(sys.modules[__name__], m, *ms[m], uni, solo=propias)
+        g = {n: (cs if IT.recto(n, uni) else IT.inclinar(cs)) for n, cs in gi.items() if cs and n in semillas}
+        g = {n: _mover(cs, max(0, 10 - H.bounds(cs)[0])) for n, cs in g.items()}
+        adv = {n: round(max(ai[n], H.bounds(cs)[2] + 60)) for n, cs in g.items()}
+        dir_.mkdir(parents=True, exist_ok=True)
+        man = {"semilla": True, "maestro": IT.carpeta(m), "familias": {}, "anchos": adv, "familias_extra": {}}
+        for fam, spec in H.FAMILIAS_SEMILLA.items():
+            if any(n in g for n in spec["glifos"]):
+                hu = H.escribir_hoja(fam, g, adv, uni, H.guias_de(gi), dir_ / f"{fam}.svg", titulo=f"{IT.nombre(m)} · {fam}")
+                man["familias"][fam] = {n: (PROPIA if n in propias else h) for n, h in hu.items()}
+        (dir_ / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
+        for p in dir_.glob("*.svg"):                   # en puntos: Affinity no reescala
+            t = p.read_text(encoding="utf-8")
+            p.write_text(re.sub(r'width="([\d.]+)px" height="([\d.]+)px"', r'width="\1pt" height="\2pt"', t, count=1), encoding="utf-8")
+        print(f"{C.rel(dir_)}: {len(man['familias'])} hojas · conservadas: {' '.join(sorted(propias)) or 'ninguna'}")
 
 
 # --- UFO ------------------------------------------------------------------------------------------------
@@ -298,7 +349,7 @@ def _ufo(estilo, wght, g, adv, uni):
     dibujar(".notdef", [[("moveTo", ((60, 0),)), ("lineTo", ((440, 0),)), ("lineTo", ((440, 700),)), ("lineTo", ((60, 700),)), ("closePath", ())],
                         [("moveTo", ((110, 50),)), ("lineTo", ((110, 650),)), ("lineTo", ((390, 650),)), ("lineTo", ((390, 50),)), ("closePath", ())]], 500)
     for n in g:
-        dibujar(n, g[n], adv[n], uni.get(n))
+        dibujar(n, g[n], adv[n], [uni[n]] + DOBLES.get(n, []) if n in uni else None)
     if "uni00A0" not in u and "space" in u:
         dibujar("uni00A0", [], adv["space"], 0xA0)
     tinta = lambda n: H.bounds(g[n])  # noqa: E731
@@ -500,16 +551,46 @@ def _funciones(u, marcas):
     if hay("ordfeminine", "ordmasculine"):
         c = "[" + " ".join(H_CIFRAS) + "]"
         t.append(f"feature ordn {{\n  sub {c} [a A]' by ordfeminine;\n  sub {c} [o O]' by ordmasculine;\n}} ordn;")
-    if hay("onesuperior", "twosuperior", "threesuperior"):
-        t.append("feature sups {\n  sub [one two three] by [onesuperior twosuperior threesuperior];\n} sups;")
+    vol = ("uni2070", "onesuperior", "twosuperior", "threesuperior", *(f"uni{0x2070 + i:04X}" for i in range(4, 10)))
+    baj = [f"uni{0x2080 + i:04X}" for i in range(10)]
+    for tag, ns in (("sups", vol), ("sinf", baj), ("subs", baj)):
+        ps = [(c, n) for c, n in zip(H_CIFRAS, ns) if n in u]
+        if ps:
+            t.append(f"feature {tag} {{\n  sub [{' '.join(c for c, _ in ps)}] by [{' '.join(n for _, n in ps)}];\n}} {tag};")
+    fr = [(a, b, n) for a, b, n in (("one", "two", "onehalf"), ("one", "four", "onequarter"), ("three", "four", "threequarters"),
+                                    ("one", "three", "onethird"), ("two", "three", "twothirds"), ("one", "eight", "oneeighth"),
+                                    ("three", "eight", "threeeighths"), ("five", "eight", "fiveeighths"), ("seven", "eight", "seveneighths")) if n in u]
+    if fr and hay("slash"):
+        t.append("feature frac {\n" + "\n".join(f"  sub {a} [slash{' fraction' if hay('fraction') else ''}] {b} by {n};" for a, b, n in fr) + "\n} frac;")
+    lig = [(a, b, n) for a, b, n in (("f", "i", "fi"), ("f", "l", "fl")) if n in u]
+    if lig:                                            # después de c2sc/smcp: en versalitas ya no hay f
+        t.append("feature liga {\n" + "\n".join(f"  sub {a} {b} by {n};" for a, b, n in lig) + "\n} liga;")
     if C.KERN_FEA.exists():
-        t.append(_kern(u))
+        t.append(_kern(u, u.info.styleName))
     return "\n\n".join(t) + "\n"
 
 
-def _kern(u):
-    """kern.fea con las letras acentuadas nuevas en la clase de su base."""
+def _kern_de(estilo):
+    """kern.fea con los valores del maestro: los de sources/kern-<maestro>.fea mandan en ese peso. Todos
+    los maestros llevan los mismos pares, en el mismo orden, para que la variable pueda interpolarlos."""
+    linea = re.compile(r"^([ \t]*(?:enum )?pos (\S+) (\S+) )(-?\d+);", re.M)
     fea = C.KERN_FEA.read_text(encoding="utf-8")
+    propios = {f.stem.split("-", 1)[1]: {(m[2], m[3]): int(m[4]) for m in linea.finditer(f.read_text(encoding="utf-8"))}
+               for f in sorted(C.KERN_FEA.parent.glob(C.KERN_FEA.stem + "-*.fea"))}
+    if not propios:
+        return fea
+    # la itálica, si no tiene kerning propio, usa el de su recta
+    mio = propios.get(estilo.replace(" ", ""), propios.get(estilo.replace("Italic", "").strip() or "Regular", {}))
+    hay = {(m[2], m[3]) for m in linea.finditer(fea)}
+    fea = linea.sub(lambda m: f"{m[1]}{mio.get((m[2], m[3]), int(m[4]))};", fea)
+    nuevos = sorted({p for d in propios.values() for p in d} - hay)
+    cierre = fea.index("} kern_pares;") if "} kern_pares;" in fea else fea.rindex("} kern;")
+    return fea[:cierre] + "".join(f"    pos {a} {b} {mio.get((a, b), 0)};\n" for a, b in nuevos) + fea[cierre:]
+
+
+def _kern(u, estilo=""):
+    """kern.fea con las letras acentuadas nuevas en la clase de su base."""
+    fea = _kern_de(estilo)
     igual = {"Dcroat": "D", "Eth": "D", "Lslash": "L"}
     extra = {}
     for gl in u:
@@ -541,6 +622,20 @@ def fuentes():
         shutil.rmtree(DEST)
     DEST.mkdir(parents=True)
     slug = C.FAMILY.replace(" ", "")
+    if C.SEPARADAS:
+        rutas = []
+        for m in ms:
+            u = _ufo(m, e[m]["wght"], *ms[m], uni)
+            rutas.append(DEST / f"{slug}-{m.replace(' ', '')}.ufo")
+            u.save(rutas[-1], overwrite=True)
+            if C.ITALICA:
+                it = IT.nombre(m)
+                u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], *IT.maestro(sys.modules[__name__], m, *ms[m], uni), uni), uni)
+                rutas.append(DEST / f"{slug}-{it.replace(' ', '')}.ufo")
+                u.save(rutas[-1], overwrite=True)
+        for a in avisos:
+            print("AVISO:", a)
+        return rutas
     ds = DesignSpaceDocument()
     orden = sorted(ms, key=lambda m: e[m]["wght"])
     eje = AxisDescriptor(tag="wght", name="Weight")
@@ -619,6 +714,8 @@ def _stat(ruta, e):
 
 
 def construir():
+    if C.SEPARADAS:
+        return separadas()
     ds = fuentes()
     e = F.estilos()
     slug = C.FAMILY.replace(" ", "")
@@ -643,6 +740,37 @@ def construir():
     _rematar([*ttfs, *sorted(dirs["otf"].glob("*.otf")), var])
     from fontTools.ttLib import TTFont
     for p in [*ttfs, var]:
+        f = TTFont(str(p))
+        f.flavor = "woff2"
+        f.save(str(dirs["webfonts"] / (p.stem + ".woff2")))
+    for d in dirs.values():
+        for p in sorted(d.iterdir()):
+            print(f"{C.rel(p)}  {p.stat().st_size / 1024:.0f} KB")
+
+
+def separadas():
+    """Una fuente por estilo: TTF, OTF y WOFF2, sin variable."""
+    from fontTools.ttLib import TTFont
+    ufos = fuentes()
+    dirs = {k: C.FONTS / k for k in ("ttf", "otf", "webfonts", "variable")}
+    for d in dirs.values():
+        shutil.rmtree(d, ignore_errors=True)
+    del dirs["variable"]
+    for d in dirs.values():
+        d.mkdir(parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        for ext in ("ttf", "otf"):
+            for u in ufos:
+                subprocess.run([sys.executable, "-m", "fontmake", "-u", str(u), "--verbose", "ERROR", "--overlaps-backend", "pathops", "-o", ext,
+                                "--output-dir", str(dirs[ext])], check=True, cwd=tmp)
+    ttfs = sorted(dirs["ttf"].glob("*.ttf"))
+    if C.AUTOHINT:
+        import ttfautohint
+        for p in ttfs:
+            p.write_bytes(ttfautohint.ttfautohint(in_buffer=p.read_bytes(), no_info=True))
+            _gasp(p)
+    _rematar([*ttfs, *sorted(dirs["otf"].glob("*.otf"))])
+    for p in ttfs:
         f = TTFont(str(p))
         f.flavor = "woff2"
         f.save(str(dirs["webfonts"] / (p.stem + ".woff2")))

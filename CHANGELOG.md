@@ -2,6 +2,14 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Fuentes separadas, itálicas y símbolos
+
+- `SEPARADAS = True`: una fuente por estilo, con su dibujo y su kerning (`sources/kern-<estilo>.fea`), sin intermedios ni variable. `ITALICA`: Italic y Bold Italic con formas propias (`proyecto/italica.py`) y hojas para corregir. Método en `docs/italica.md`. Sin esas opciones nada cambia.
+- Versalitas: el grosor sigue una curva (remates y astas delgadas suben, finos de redondas bajan), la N, M, W y S se aligeran, y cada peso sale de sus propias mayúsculas.
+- Con fuentes separadas, ¡ y ¿ salen de ! y ? del mismo peso.
+- Funciones `frac`, `sinf`, `subs`, `liga` y `sups` completa, si la fuente tiene esos glifos.
+- Correcciones: un glifo con dos caracteres (— y ―) perdía uno; y lo corregido a mano en las hojas de un maestro se perdía al regenerarlas dos veces.
+
 ## 2026-12-27 — Glifos dados por corregidos sin serlo
 
 - `16_publicar.pesar()`: los puntos sueltos (i, j, ¡, :) engrosan como círculos; en la i y la j salían aplanados por arriba.

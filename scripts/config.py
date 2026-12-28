@@ -95,6 +95,12 @@ FILETE_MIN = 30             # al aligerar, ningún filete baja de aquí
 ARRASTRE_REMATE = 0.85      # cuánto acompaña la punta del remate al borde del asta (1 = vuelo constante)
 ESPACIO_PALABRA = 250       # ancho del espacio en las fuentes de la familia
 
+# Fuentes separadas (16_publicar.py): True = cada estilo de ESTILOS es una fuente propia, con su dibujo y su
+# kerning (sources/kern-<estilo>.fea). No hay intermedios ni variable, y las hojas admiten otros nodos.
+SEPARADAS = False
+# Itálicas (italica.py, docs/italica.md): {"angulo": 10, "ancho": .95}. None = no tiene. Pide SEPARADAS.
+ITALICA = None
+
 # Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
 VERSALITAS = None
 

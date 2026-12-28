@@ -61,16 +61,60 @@ def _hojas():
     return out, firmas
 
 
-def propuesta(P, cs, s0):
-    """Mayúscula reducida a la altura de versalita: el trazo conserva su grosor y no el de la escala."""
+# Grosor final de cada trazo según el que tiene en la mayúscula, en proporción al asta: los remates y
+# las astas delgadas suben, y los finos de las redondas bajan, para que convivan con las minúsculas.
+CURVA = ((0, 0), (.14, .18), (.19, .22), (.29, .30), (.48, .37), (.63, .73), (.85, .92), (1, 1), (1.25, 1.1), (3, 2.6))
+GRUESOS = {"N": .86, "M": .92, "W": .92, "S": .93}      # diagonales y espinas que se ven más negras
+
+
+def _grosor(t, s0, letra):
+    x = t / s0
+    for (x0, y0), (x1, y1) in zip(CURVA, CURVA[1:]):
+        if x <= x1:
+            y = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            break
+    else:
+        y = x * .87
+    if x > .8:
+        y *= {**GRUESOS, **C.VERSALITAS.get("gruesos", {})}.get(letra, 1)
+    return y * s0
+
+
+def propuesta(P, cs, s0, letra=""):
+    """Mayúscula reducida a la altura de versalita, con los grosores de CURVA y no los de la escala."""
     k = C.VERSALITAS["alto"] / C.CAP_HEIGHT
+    orig, (_, y0, _, y1) = cs, H.bounds(cs)
     grosor = P.F.grosor_nuevo
-    P.F.grosor_nuevo = lambda t, a, b: t / k
+    P.F.grosor_nuevo = lambda t, a, b: _grosor(t, s0, letra) / k
     try:
         cs = P.pesar(cs, s0, s0 / k, C.VERSALITAS.get("ancho", 1.08))
     finally:
         P.F.grosor_nuevo = grosor
-    return [[(op, tuple((x * k, y * k) for x, y in a)) for op, a in c] for c in cs]
+    # al engrosar, la esquina de un remate puede hundirse en el borde o salirse en pico: cada nodo
+    # guarda al menos el 70 % de su distancia al borde de arriba y al de abajo
+    def tope(y, o):
+        return min(max(y, y0 + max(0, .7 * (min(o, y0 + 70) - y0))), y1 - max(0, .7 * (y1 - max(o, y1 - 70))))
+    return [[(op, tuple((x * k, tope(y, q[1]) * k) for (x, y), q in zip(a, d))) for (op, a), (_, d) in zip(c, v)]
+            for c, v in zip(cs, orig)]
+
+
+def de_maestro(P, nuevo, g, uni, s1):
+    """Versalitas de otro peso: de sus propias mayúsculas, más lo que se haya corregido a mano en la
+    hoja del estilo dibujado (nodo a nodo). Con otros nodos, la hoja corregida se engruesa."""
+    s0 = P.F.medida_n(g["n"])[0]
+    dib, firmas = _hojas()
+    for n, sc in nombres(uni).items():
+        if sc not in g or not nuevo.get(n):
+            continue
+        cs = propuesta(P, nuevo[n], s1, n)
+        if dib.get(sc) and not H.same(dib[sc], firmas.get(sc)):
+            base = propuesta(P, g[n], s0, n)
+            if not P.F.compatible(dib[sc], base):
+                continue                               # se queda la engrosada
+            cs = [[(op, tuple((x + p[0] - q[0], y + p[1] - q[1]) for (x, y), p, q in zip(a, d, e)))
+                   for (op, a), (_, d), (_, e) in zip(c, v, w)] for c, v, w in zip(cs, dib[sc], base)]
+        if C.SEPARADAS or [[op for op, _ in c] for c in cs] == [[op for op, _ in c] for c in g[sc]]:
+            nuevo[sc] = cs                             # si no, se queda la que engruesa la del dibujo
 
 
 def anadir(P, g, adv, uni, dibujadas=True):
@@ -82,7 +126,7 @@ def anadir(P, g, adv, uni, dibujadas=True):
     for n, sc in nombres(uni).items():
         if not g.get(n):
             continue
-        cs = hechas.get(sc) or propuesta(P, g[n], s0)
+        cs = hechas.get(sc) or propuesta(P, g[n], s0, n)
         a, b = H.bounds(g[n]), H.bounds(cs)
         li, ld = a[0], adv[n] - a[2]
         if n in CIFRAS and C.AVANCE_CIFRAS:            # proporcionales: van dentro de siglas y fechas
@@ -109,7 +153,7 @@ def hojas(P):
     for fam in FAMILIAS:
         ruta = HOJAS / f"{fam}.svg"
         huellas = H.escribir_hoja(fam, g, man["anchos"], {}, guias, ruta, titulo=fam)
-        man["familias"][fam] = {n: ([] if n in propias else h) for n, h in huellas.items()}
+        man["familias"][fam] = {n: ([[-9999, -9999]] if n in propias else h) for n, h in huellas.items()}
         t = ruta.read_text(encoding="utf-8")           # en puntos: Affinity no reescala
         ruta.write_text(re.sub(r'width="([\d.]+)px" height="([\d.]+)px"', r'width="\1pt" height="\2pt"', t, count=1), encoding="utf-8")
     (HOJAS / "manifiesto.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -167,7 +211,7 @@ def kern(fea, u):
     """Kerning de las versalitas: el de sus mayúsculas, a su escala, también tras una mayúscula."""
     a_sc = {gl.name: nombre(c) for gl in u for c in gl.unicodes if chr(c).isupper() and nombre(c) in u}
     clases = {"@" + m[1]: m[2].split() for m in re.finditer(r"@(\w+) = \[([^\]]*)\];", fea)}
-    lista = lambda t: clases.get(t, [t] if t in u else [])  # noqa: E731
+    lista = lambda t: clases.get(t, [n for n in t.strip("[]").split() if n in u])  # noqa: E731
     versalita = lambda t: [a_sc[n] for n in lista(t) if n in a_sc]  # noqa: E731
     otros = lambda t: [n for n in lista(t) if n not in a_sc and not (u[n].unicodes and chr(u[n].unicodes[0]).isalpha())]  # noqa: E731
     altas = lambda t: [n for n in lista(t) if n in a_sc]  # noqa: E731
