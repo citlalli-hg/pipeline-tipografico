@@ -100,6 +100,8 @@ ESPACIO_PALABRA = 250       # ancho del espacio en las fuentes de la familia
 SEPARADAS = False
 # Itálicas (italica.py, docs/italica.md): {"angulo": 10, "ancho": .95}. None = no tiene. Pide SEPARADAS.
 ITALICA = None
+# Letras y marcas para todos los idiomas latinos (idiomas.py, docs/idiomas.md). Pide SEPARADAS y proyecto/idiomas.py.
+IDIOMAS = False
 
 # Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
 VERSALITAS = None

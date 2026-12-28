@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import composicion as CO  # noqa: E402
 import config as C  # noqa: E402
+import idiomas as ID  # noqa: E402
 import italica as IT  # noqa: E402
 import versalitas as V  # noqa: E402
 
@@ -423,7 +424,7 @@ def _ufo(estilo, wght, g, adv, uni):
 
     for n in list(g):
         ch = chr(uni[n]) if n in uni else ""
-        if ch.isalpha() and g[n] and ch not in "ªºµ" and unicodedata.category(ch) in ("Lu", "Ll"):
+        if ch.isalpha() and g[n] and n not in ID.NUEVAS and ch not in "ªºµ" and unicodedata.category(ch) in ("Lu", "Ll"):
             anclar(n, {"ı": "i", "ȷ": "j"}.get(ch, ch), g[n])
     for n, (ch, clase) in hechas.items():
         base = CO.SIN_PUNTO.get(ch) if clase == "arriba" and hay(CO.SIN_PUNTO.get(ch, "")) else de[ord(ch)]
@@ -432,11 +433,19 @@ def _ufo(estilo, wght, g, adv, uni):
 
     if C.VERSALITAS:
         for n, sc in V.nombres(uni).items():
-            if hay(sc) and chr(uni[n]).isalpha():
+            if hay(sc) and chr(uni[n]).isalpha() and sc not in ID.NUEVAS:
                 anclar(sc, chr(uni[n]), g[sc], alto=C.VERSALITAS["alto"])
         for sc, ch, base, clase in V.acentuadas(u, g, uni, tinta, hay, _borde_alto):
             if clase != "lateral":
                 anclar(sc, ch, g[base], clase, alto=C.VERSALITAS["alto"])
+
+    # letras y marcas del resto de los idiomas
+    ID.HECHAS.clear()
+    if ID.activo():
+        ID.anclas(sys.modules[__name__], u, g, uni, hay)
+        marcas += ID.marcas_ufo(u, tinta, hay)
+        ID.HECHAS.update(ID.componer(sys.modules[__name__], u, g, uni, tinta, hay))
+        ID.costados(sys.modules[__name__], u, g, uni, hay)
 
     # variantes para idiomas (locl)
     if "Idotaccent" in u and "i" in u:
@@ -519,7 +528,9 @@ def _funciones(u, marcas):
     ccmp, locl, sueltas = [], [], []    # sueltas: fuera de `locl`, o valdrían para todos los idiomas
     arriba = [m for m in marcas if any(a.name == "_top" for a in u[m].anchors)]
     if hay("dotlessi", "dotlessj"):
-        ccmp.append(f"  lookup sin_punto {{\n    sub [i j]' [{' '.join(arriba)}] by [dotlessi dotlessj];\n  }} sin_punto;")
+        abajo = [m for m in marcas if any(a.name == "_bottom" for a in u[m].anchors)] if ID.activo() else []
+        con = f"\n    sub [i j]' [{' '.join(abajo)}] [{' '.join(arriba)}] by [dotlessi dotlessj];" if abajo else ""
+        ccmp.append(f"  lookup sin_punto {{\n    sub [i j]' [{' '.join(arriba)}] by [dotlessi dotlessj];{con}\n  }} sin_punto;")
     if hay("uni030C.alt"):
         ccmp.append("  lookup caron_lateral {\n    sub [d l L t] uni030C' by uni030C.alt;\n  } caron_lateral;")
     if hay("i.loclTRK"):
@@ -591,7 +602,7 @@ def _kern_de(estilo):
 def _kern(u, estilo=""):
     """kern.fea con las letras acentuadas nuevas en la clase de su base."""
     fea = _kern_de(estilo)
-    igual = {"Dcroat": "D", "Eth": "D", "Lslash": "L"}
+    igual = {"Dcroat": "D", "Eth": "D", "Lslash": "L", **ID.CLASE}
     extra = {}
     for gl in u:
         if gl.unicodes and gl.unicodes[0] in C.COMPOSITES:
@@ -600,6 +611,10 @@ def _kern(u, estilo=""):
                 extra.setdefault(pz[0], []).append(gl.name)
     for n, b in igual.items():
         if n in u:
+            extra.setdefault(b, []).append(n)
+    for n, ch in ID.HECHAS.items():                    # ấ con la a, ớ con la o…
+        b = ch if ch.isascii() else igual.get(_nombre(ord(ch)))
+        if b and n in u:
             extra.setdefault(b, []).append(n)
 
     def completar(m):
@@ -623,14 +638,15 @@ def fuentes():
     DEST.mkdir(parents=True)
     slug = C.FAMILY.replace(" ", "")
     if C.SEPARADAS:
-        rutas = []
+        rutas, yo = [], sys.modules[__name__]
         for m in ms:
-            u = _ufo(m, e[m]["wght"], *ms[m], uni)
+            u = _ufo(m, e[m]["wght"], *ID.anadir(yo, m, *ms[m], uni))
             rutas.append(DEST / f"{slug}-{m.replace(' ', '')}.ufo")
             u.save(rutas[-1], overwrite=True)
             if C.ITALICA:
                 it = IT.nombre(m)
-                u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], *IT.maestro(sys.modules[__name__], m, *ms[m], uni), uni), uni)
+                gi, ai, ui = ID.anadir(yo, it, *IT.maestro(yo, m, *ms[m], uni), uni)
+                u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], gi, ai, ui), ui)
                 rutas.append(DEST / f"{slug}-{it.replace(' ', '')}.ufo")
                 u.save(rutas[-1], overwrite=True)
         for a in avisos:

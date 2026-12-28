@@ -119,6 +119,10 @@ run = "python pipeline/scripts/16_publicar.py hojas"
 description = "Hojas de versalitas para corregir a mano (hojas/versalitas/), si proyecto.py define VERSALITAS"
 run = "python pipeline/scripts/16_publicar.py versalitas"
 
+[idiomas-hojas]
+description = "Hojas de las letras de otros idiomas para corregir a mano (hojas/idiomas/), si proyecto.py define IDIOMAS"
+run = "python pipeline/scripts/idiomas.py hojas"
+
 [publicar]
 description = "Familia completa para publicar en fonts/: TTF, OTF, WOFF2 y, si no son fuentes separadas, la variable"
 run = ["python pipeline/scripts/ff.py 04_build.py", "python pipeline/scripts/16_publicar.py construir"]
