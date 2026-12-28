@@ -214,16 +214,22 @@ FAMILIAS_SEMILLA = {
     "S13-cifras": {"glifos": ["one", "two", "three", "four", "six", "seven"], "ref": ["H", "O"]},
     "S14-especiales": {"glifos": ["ampersand"], "ref": ["H", "O"]},
 }
+FAMILIAS_SEMILLA["S14-especiales"]["glifos"] += [g for g in C.SEMILLA_EXTRA
+                                                 if g not in FAMILIAS_SEMILLA["S14-especiales"]["glifos"]]
+if C.ACENTOS_MAYUSCULA:     # acentos propios de mayúscula (proyecto.py)
+    FAMILIAS_SEMILLA["S15-acentos-mayusculas"] = {"glifos": ["acute.case", "tilde.case"], "ref": ["H", "O"]}
 
 
 def ancho_tipico(g):
     """Ancho de celda para un glifo que aún no existe (unidades, UPM 1000)."""
-    if g in ("m", "w", "M", "W", "ampersand"):
+    if g in ("m", "w", "M", "W", "ampersand", "at"):
         return 760
     if g in ("i", "l", "j", "I", "J", "f", "t", "r"):
         return 320
     if g in ("period", "comma", "exclam", "acute", "tilde", "cedilla", "hyphen", "parenleft"):
         return 300
+    if g.endswith(".case"):
+        return 340
     if g == "question":
         return 420
     if g in C.DIGITS or g in ("one", "two", "three", "four", "six", "seven"):
@@ -582,7 +588,7 @@ def importar(paths, acentos=True, conservar_ancho=False):
             nuevo = g not in font or not len(font[g].foreground)
             if g not in font:
                 from fontTools.agl import toUnicode
-                u = toUnicode(g)
+                u = "" if "." in g else toUnicode(g)     # las variantes (acute.case) no llevan Unicode
                 font.createChar(ord(u) if len(u) == 1 else -1, g)
             glyph = font[g]
             if nuevo:
@@ -602,6 +608,11 @@ def importar(paths, acentos=True, conservar_ancho=False):
             glyph.round()
             if conservar_ancho:
                 glyph.width = width
+            elif C.AVANCE_CIFRAS and g in C.DIGITS:     # avance común, tinta centrada
+                x0, _, x1, _ = glyph.boundingBox()
+                glyph.width = C.AVANCE_CIFRAS
+                glyph.left_side_bearing = int(round((C.AVANCE_CIFRAS - (x1 - x0)) / 2))
+                glyph.width = C.AVANCE_CIFRAS
             else:                       # mismos márgenes laterales que antes; el ancho se ajusta
                 glyph.left_side_bearing = int(round(lsb))
                 glyph.right_side_bearing = int(round(rsb))

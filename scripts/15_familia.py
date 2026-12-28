@@ -404,7 +404,7 @@ def dibujo():
                 L = C.LADOS_MAY if n[:1].isupper() else C.LADOS_MIN
                 lados[n] = tuple(L.get(v, v) for v in C.ESPACIADO[n])
             from fontTools.agl import toUnicode
-            return {n: _normal(c) for n, c in g.items()}, lados, {n: ord(toUnicode(n)) for n in g if len(toUnicode(n)) == 1}
+            return {n: _normal(c) for n, c in g.items()}, lados, {n: ord(toUnicode(n)) for n in g if "." not in n and len(toUnicode(n)) == 1}
     from fontTools.pens.recordingPen import DecomposingRecordingPen
     from fontTools.ttLib import TTFont
     src = C.FONT_OTF if C.FONT_OTF.exists() else C.ESTABLE_OTF

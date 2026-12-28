@@ -63,18 +63,37 @@ def _por_referencias(font, g, uni):
     base = next((x.glyphname for x in font.glyphs() if x.unicode == ord(base_ch)), None)
     if base_ch in SIN_PUNTO and SIN_PUNTO[base_ch] in font:
         base = SIN_PUNTO[base_ch]
+    propio = base_ch.isupper() and mark + ".case" in font and len(font[mark + ".case"].foreground)
+    if propio:                             # acento de mayúscula, dibujado a su altura final
+        mark += ".case"
     if not base or mark not in font or not len(font[base].foreground) or not len(font[mark].foreground):
         return False
     bx0, _, bx1, _ = _ink(font[base])
     mx0, my0, mx1, _ = _ink(font[mark])
     dx = (bx0 + bx1) / 2 - (mx0 + mx1) / 2
     dy = 0
-    if base_ch.isupper() and my0 > 0:      # acento sobre la letra, no cedilla
+    if base_ch.isupper() and my0 > 0 and not propio:      # acento sobre la letra, no cedilla
         dy = C.CAP_HEIGHT - C.X_HEIGHT
     g.addReference(base)
     g.addReference(mark, psMat.translate(round(dx), round(dy)))
     g.width = font[base].width
     return True
+
+
+def _tiene_acento_mayuscula(font, uni):
+    nfd = unicodedata.normalize("NFD", chr(uni))
+    if len(nfd) != 2 or not nfd[0].isupper():
+        return False
+    n = MARCA.get(ord(nfd[1]), "") + ".case"
+    return n in font and len(font[n].foreground) > 0
+
+
+def _acento_ajeno(font, g, uni):
+    """¿build() usó otra pieza aunque la fuente tenga el acento dibujado?"""
+    nfd = unicodedata.normalize("NFD", chr(uni))
+    marca = MARCA.get(ord(nfd[-1])) if len(nfd) == 2 else None
+    return bool(marca and marca in font and len(font[marca].foreground)
+                and marca not in [r[0] for r in g.references])
 
 
 def build_composites(font):
@@ -83,7 +102,11 @@ def build_composites(font):
         g = font.createChar(uni)
         if len(g.references) or len(g.foreground):
             continue  # ya existe: no se reconstruye
-        g.build()
+        # con acento propio de mayúscula no se usa build(), que tomaría el de minúscula
+        if not _tiene_acento_mayuscula(font, uni):
+            g.build()
+        if len(g.references) and _acento_ajeno(font, g, uni):
+            g.clear()                          # p. ej. š con ^ invertido en vez del carón de la fuente
         if not len(g.references):
             _por_referencias(font, g, uni)
         (built if len(g.references) else failed).append(g.glyphname)
