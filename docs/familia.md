@@ -93,3 +93,16 @@ mise run familia
 - **Itálica**: es otro dibujo, no una inclinación.
 - **Condensada**: necesita otro eje (`wdth`) y sus propios maestros.
 - Kerning por maestro.
+
+## Más pesos sin dibujarlos todos (fuentes separadas)
+
+Con `SEPARADAS = True`, cada estilo de `ESTILOS` es una fuente y puede decir de cuál sale con `desde`:
+
+| `desde` | Qué hace | Cuándo |
+| --- | --- | --- |
+| (nada) | Engrosa o aligera el estilo dibujado, midiendo cada trazo | Un peso cercano, o el segundo maestro |
+| `"Bold"` | Lo mismo, partiendo de otro estilo ya corregido | |
+| `("Regular", "Bold")` | Sigue el cambio entre los dos, nodo a nodo: en medio interpola (contornos, lados y kerning) y más allá lo prolonga | Medium, SemiBold y Black. Conserva lo corregido a mano |
+
+`cifras` cambia el avance tabular de ese peso. Un estilo con hojas en `hojas/familia/<Estilo>/` manda sobre
+todo lo anterior: basta dibujar ahí las letras que no convenzan. Los pesos extremos son los que más lo piden.

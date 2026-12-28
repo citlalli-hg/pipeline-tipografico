@@ -86,6 +86,9 @@ def pesar(cs, s0, s1, ancho):
     """propuesta() de 15_familia.py, pieza por pieza cuando las piezas se enciman (barras, cruces)."""
     if not cs:
         return []
+    limpio = F._normal(cs)                             # con nodos encimados, propuesta() devolvería menos nodos que cs
+    if [len(c) for c in limpio] != [len(c) for c in cs]:
+        cs = limpio
     gs = grupos(cs)
     if len(gs) > 1 and not any(_tocan(cs[a[0]], cs[b[0]]) for i, a in enumerate(gs) for b in gs[i + 1:]):
         # los puntos (i, j, ¡, :) van aparte para seguir siendo círculos; el resto, junto
@@ -194,16 +197,29 @@ def maestros(solo=None, crudos=False):
     `solo`: {estilo: glifos cuya hoja manda}; None = manda la hoja en todos.
     `crudos`: con los contornos en el sentido en que se dibujaron, como los esperan las hojas."""
     e = F.estilos()
-    g, adv, uni = leer_dibujo()
-    s0 = F.medida_n(g["n"])[0]
-    out, avisos = {}, []
+    g0, adv0, uni = leer_dibujo()
+    s_dib = F.medida_n(g0["n"])[0]
+    out, avisos, bases = {}, [], {}
     for m in F.nombres_maestros(e):
         if m == C.ESTILO_DIBUJO:
-            out[m] = (g, adv)
+            out[m] = bases[m] = (g0, adv0)
             continue
         s1, ancho = e[m]["asta"], e[m].get("ancho", 1.0)
+        de = F.origen(e, m) if C.SEPARADAS else (C.ESTILO_DIBUJO,)
+        g, adv = bases[de[-1]]                         # de qué fuente sale: la dibujada, u otra ya corregida
+        s0 = s_dib if de[-1] == C.ESTILO_DIBUJO else F.medida_n(g["n"])[0]
         nuevo = {n: onda(cs, s0, s1, ancho) if n in ONDAS else pesar(cs, s0, s1, ancho) for n, cs in g.items()}
-        for n, cs in F.hojas_de(m).items():
+        entre = None
+        if len(de) == 2:                               # entre dos fuentes, o más allá de la segunda
+            entre, sa = bases[de[0]], F.medida_n(bases[de[0]][0]["n"])[0]
+            t = (s1 - s0) / (s0 - sa)
+            nuevo.update(prolongar(entre[0], g, t, ancho))
+        propias_m = F.hojas_de(m)
+        if C.SEPARADAS and not propias_m:              # una fuente sin dibujar
+            retocar(nuevo, g, s0, s1)
+        if C.SEPARADAS:
+            barras(nuevo)
+        for n, cs in propias_m.items():
             if solo is not None and n not in solo.get(m, ()):
                 continue
             if n in g and (C.SEPARADAS or F.compatible(cs, g[n])):
@@ -211,7 +227,7 @@ def maestros(solo=None, crudos=False):
             elif n in g:
                 avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
         if C.VERSALITAS:
-            V.de_maestro(sys.modules[__name__], nuevo, g, uni, s1)
+            V.de_maestro(sys.modules[__name__], nuevo, g0, uni, s1)
         if C.SEPARADAS:                                # ¡ y ¿ son ! y ? de este mismo peso, con medio giro
             for n, b in (("exclamdown", "exclam"), ("questiondown", "question")):
                 if nuevo.get(b) and nuevo.get(n):
@@ -227,14 +243,19 @@ def maestros(solo=None, crudos=False):
             b, a = H.bounds(g[n]), H.bounds(cs)
             li, ld = b[0], adv[n] - b[2]
             li, ld = (v * f if v > 0 else v for v in (li, ld))
+            if entre and t < 0 and entre[0].get(n):    # entre dos fuentes, los lados también se interpolan
+                h = H.bounds(entre[0][n])
+                li, ld = b[0] + t * (b[0] - h[0]), adv[n] - b[2] + t * (adv[n] - b[2] - entre[1][n] + h[2])
             ng[n], na[n] = _mover(cs, li - a[0]), li + a[2] - a[0] + ld
         cifras = [n for n in H_CIFRAS if n in ng]
         if C.AVANCE_CIFRAS and cifras:                 # el mismo avance en todas, con la tinta centrada
+            avance = e[m].get("cifras", C.AVANCE_CIFRAS)
             for n in cifras:
                 b = H.bounds(ng[n])
-                ng[n] = _mover(ng[n], (C.AVANCE_CIFRAS - (b[2] - b[0])) / 2 - b[0])
-                na[n] = C.AVANCE_CIFRAS
-        out[m] = (ng, na)
+                ng[n] = _mover(ng[n], (avance - (b[2] - b[0])) / 2 - b[0])
+                na[n] = avance
+        out[m] = bases[m] = (ng, na)
+    g = g0
     from contornos import reverse
     girar = {}
     if C.SEPARADAS:
@@ -252,6 +273,65 @@ def maestros(solo=None, crudos=False):
                 cs[n], av[n] = _mover(cs[n], (av["plus"] - av[n]) / 2), av["plus"]
         out[m] = (cs, av)
     return e, out, uni, avisos
+
+
+AGUDOS = ("acute", "grave", "hungarumlaut", "commaaccent", "commaturned", "caron.alt")
+
+
+def retocar(nuevo, g, s0, s1):
+    """Lo que engrosar nodo a nodo no resuelve: nada pasa de la altura que tenía, los agudos y las
+    comas se ensanchan a través de su eje."""
+    import math
+    for n, cs in nuevo.items():
+        if cs and g.get(n):
+            _, y0, _, y1 = H.bounds(g[n])
+            nuevo[n] = [[(op, (*a[:-1], (a[-1][0], min(max(a[-1][1], y0), y1))) if a else a) for op, a in c] for c in cs]      # los nodos, no las asas
+    k = (s1 / s0) ** .7
+    for n in (x + v for x in AGUDOS for v in ("", ".case")):
+        if not g.get(n):
+            continue
+        piezas = []
+        for c in g[n]:
+            ps = [a[-1] for _, a in c if a]
+            cx, cy = (sum(v) / len(ps) for v in zip(*ps))
+            sxx, syy, sxy = (sum(v) for v in zip(*(((x - cx) ** 2, (y - cy) ** 2, (x - cx) * (y - cy)) for x, y in ps)))
+            ang = .5 * math.atan2(2 * sxy, sxx - syy)  # eje largo del trazo
+            co, se = math.cos(ang), math.sin(ang)
+            def f(p):  # noqa: E306
+                u, v = (p[0] - cx) * co + (p[1] - cy) * se, k * (-(p[0] - cx) * se + (p[1] - cy) * co)
+                return cx + u * co - v * se, cy + u * se + v * co
+            piezas.append([(op, tuple(f(p) for p in a)) for op, a in c])
+        if len(piezas) == 2 and k > 1:                 # los dos agudos, sin tocarse
+            piezas[1] = _mover([piezas[1]], (k - 1) * .8 * (H.bounds([g[n][0]])[2] - H.bounds([g[n][0]])[0]))[0]
+        nuevo[n] = piezas
+
+
+def barras(nuevo):
+    """La barra del − y del ÷ mide lo que la del + de la misma fuente."""
+    if nuevo.get("plus"):
+        x0, y0, x1, y1 = H.bounds(nuevo["plus"])
+        from contornos import tramos_x
+        a, b = tramos_x(nuevo["plus"], x0 + 20)[0]
+        for n in ("minus", "divide"):
+            for i, c in enumerate(nuevo.get(n) or []):
+                q = H.bounds([c])
+                if q[2] - q[0] > 250:
+                    m, z = (q[1] + q[3]) / 2, (b - a) / (q[3] - q[1])
+                    nuevo[n][i] = [(op, tuple((x, m + (y - m) * z) for x, y in p)) for op, p in c]
+
+
+def prolongar(ga, gb, t, ancho):
+    """El cambio de `ga` a `gb`, nodo a nodo: t = 0 es gb, negativo queda entre las dos y positivo lo sigue más
+    allá. No mide grosores, así que conserva lo corregido a mano y las uniones no se rompen."""
+    out = {}
+    for n, b in gb.items():
+        a = ga.get(n)
+        if not a or not b or not F.compatible(a, b):
+            continue
+        xa, xb = H.bounds(a)[0], H.bounds(b)[0]        # sin contar los lados
+        out[n] = [[(op, tuple((xb + ((x - xb) + t * ((x - xb) - (u - xa))) * ancho, y + t * (y - v)) for (u, v), (x, y) in zip(p, q)))
+                   for (_, p), (op, q) in zip(c, d)] for c, d in zip(a, b)]
+    return out
 
 
 H_CIFRAS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
@@ -499,6 +579,11 @@ def _datos(u, estilo, wght):
     asc, desc = C.METRICAS_LINEA or (C.ASCENT, -C.DESCENT)
     mayor, menor = (C.VERSION.split(".") + ["000"])[:2]
     i.familyName, i.styleName = C.FAMILY, estilo
+    if C.SEPARADAS:                                    # Office agrupa de cuatro en cuatro: cada peso con su itálica
+        peso = estilo.replace("Italic", "").strip() or "Regular"
+        ital = "Italic" in estilo
+        i.styleMapFamilyName = C.FAMILY if peso in ("Regular", "Bold") else f"{C.FAMILY} {peso}"
+        i.styleMapStyleName = (("bold italic" if ital else "bold") if peso == "Bold" else "italic" if ital else "regular")
     i.versionMajor, i.versionMinor = int(mayor), int(menor)
     i.unitsPerEm, i.xHeight, i.capHeight, i.ascender, i.descender = C.UPM, C.X_HEIGHT, C.CAP_HEIGHT, C.ASCENDER, C.DESCENDER
     i.copyright = C.COPYRIGHT
@@ -591,7 +676,18 @@ def _kern_de(estilo):
     if not propios:
         return fea
     # la itálica, si no tiene kerning propio, usa el de su recta
-    mio = propios.get(estilo.replace(" ", ""), propios.get(estilo.replace("Italic", "").strip() or "Regular", {}))
+    recta, e = estilo.replace("Italic", "").strip() or C.ESTILO_DIBUJO or "Regular", C.ESTILOS or {}
+    mio = propios.get(estilo.replace(" ", ""), propios.get(recta))
+    while mio is None and recta != C.ESTILO_DIBUJO and recta in e:      # el de la fuente de la que sale
+        de = F.origen(e, recta)
+        if len(de) == 2 and de[0] == C.ESTILO_DIBUJO and de[1] in propios:      # entre dos: el kerning, también
+            u = min(1, (e[recta]["asta"] - e[de[0]]["asta"]) / (e[de[1]]["asta"] - e[de[0]]["asta"]))
+            base = {(m[2], m[3]): int(m[4]) for m in linea.finditer(fea)}
+            mio = {p: round(base.get(p, 0) + u * (propios[de[1]].get(p, base.get(p, 0)) - base.get(p, 0))) for p in {*base, *propios[de[1]]}}
+            break
+        recta = de[-1]
+        mio = propios.get(recta)
+    mio = mio or {}
     hay = {(m[2], m[3]) for m in linea.finditer(fea)}
     fea = linea.sub(lambda m: f"{m[1]}{mio.get((m[2], m[3]), int(m[4]))};", fea)
     nuevos = sorted({p for d in propios.values() for p in d} - hay)
@@ -627,6 +723,10 @@ def _kern(u, estilo=""):
 
     fea = re.sub(r"@(\w+) = \[([^\]]*)\];", completar, fea)
     fea = "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
+    extra_it = (C.ITALICA or {}).get("kern", {}) if "Italic" in estilo else {}      # la f con cola choca donde la recta no
+    ls = [f"  pos {x} {y} {v};" for (x, y), v in extra_it.items() if x in u and y in u]
+    if ls:
+        fea = "feature kern {\n" + "\n".join(ls) + "\n} kern;\n\n" + fea
     return fea + "\n\n" + V.kern(fea, u) if C.VERSALITAS else fea
 
 
