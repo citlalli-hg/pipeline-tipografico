@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Cuadritos en el menú de fuentes de Office
+
+- `16_publicar.py`: griego y cirílico solo se declaran si la fuente cubre el alfabeto. Con Δ, Ω y π sueltas, Word mostraba □□□ junto al nombre. También se llena PANOSE. Los dibujos no cambian.
+
 ## 2026-12-27 — Fuentes separadas, itálicas y símbolos
 
 - `SEPARADAS = True`: una fuente por estilo, con su dibujo y su kerning (`sources/kern-<estilo>.fea`), sin intermedios ni variable. `ITALICA`: Italic y Bold Italic con formas propias (`proyecto/italica.py`) y hojas para corregir. Método en `docs/italica.md`. Sin esas opciones nada cambia.

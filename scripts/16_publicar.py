@@ -664,6 +664,22 @@ def fuentes():
 
 # --- Compilar -----------------------------------------------------------------------------------------------
 
+# Alfabetos que Office da por completos si la fuente los declara: bit de ulUnicodeRange -> letras base mínimas.
+# Con Δ, Ω y π sueltas la herramienta declara griego, y Word pinta una muestra □□□ junto al nombre.
+ALFABETOS = {7: (range(0x391, 0x3CA), 48), 9: (range(0x410, 0x450), 60)}
+
+
+def _declarar(f):
+    """OS/2: solo los alfabetos que la fuente cubre de verdad, y PANOSE de texto con su peso e inclinación."""
+    o, c = f["OS/2"], f.getBestCmap()
+    bits = o.getUnicodeRanges()
+    o.setUnicodeRanges({b for b in bits if b not in ALFABETOS or sum(x in c for x in ALFABETOS[b][0]) >= ALFABETOS[b][1]})
+    if not any(vars(o.panose).values()):
+        o.panose.bFamilyType = 2                                                    # texto latino
+        o.panose.bWeight = max(2, min(11, round(o.usWeightClass / 100) + 1))        # 400 -> 5, 700 -> 8
+        o.panose.bLetterForm = 9 if f["head"].macStyle & 2 else 2                   # inclinada o recta
+
+
 def _rematar(rutas):
     """Lo que tiene que ser idéntico en toda la familia: win, gasp y nombres."""
     from fontTools.ttLib import TTFont
@@ -672,6 +688,7 @@ def _rematar(rutas):
     abajo = max(-f["head"].yMin for f in fs.values())
     for p, f in fs.items():
         f["OS/2"].usWinAscent, f["OS/2"].usWinDescent = arriba, abajo
+        _declarar(f)
         f["name"].removeNames(platformID=1)
         if "glyf" in f and "fpgm" not in f:            # sin instrucciones: que el sistema suavice siempre
             from fontTools import ttLib
