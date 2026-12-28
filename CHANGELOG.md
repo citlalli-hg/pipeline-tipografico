@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Glifos dados por corregidos sin serlo
+
+- `16_publicar.pesar()`: los puntos sueltos (i, j, ¡, :) engrosan como círculos; en la i y la j salían aplanados por arriba.
+- `11_hojas.same()` compara cada nodo con el más cercano, sin depender del orden. Antes, un redondeo distinto hacía pasar un glifo por corregido a mano y las hojas de un maestro se quedaban con el dibujo anterior.
+
 ## 2026-12-27 — Versalitas
 
 - `VERSALITAS` en `proyecto.py`: `16_publicar.py` añade versalitas a todos los pesos, con acentos, cifras y signos, las funciones `smcp` y `c2sc`, anclas y kerning. Salen de las mayúsculas con el grosor compensado, o de `hojas/versalitas/` cuando se corrigen a mano (`mise run versalitas-hojas`). Sin la opción nada cambia. Método en `docs/versalitas.md`.
