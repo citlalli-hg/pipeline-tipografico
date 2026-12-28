@@ -276,7 +276,7 @@ def lamina(estilos):
     IT = P.IT
     filas = []
     for grupo_ in (False, True):
-        cols = [e for e in estilos if ("Italic" in e) == grupo_]
+        cols = [e for r in C.ESTILOS for e in ([IT.nombre(r)] if grupo_ else [r]) if e in estilos]      # de fino a grueso
         for h in HOJAS.values():
             for n in h["glifos"]:
                 celdas = []
