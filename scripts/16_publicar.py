@@ -211,6 +211,11 @@ def maestros(solo=None, crudos=False):
                 avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
         if C.VERSALITAS:
             V.de_maestro(sys.modules[__name__], nuevo, g, uni, s1)
+        if C.SEPARADAS:                                # ¡ y ¿ son ! y ? de este mismo peso, con medio giro
+            for n, b in (("exclamdown", "exclam"), ("questiondown", "question")):
+                if nuevo.get(b) and nuevo.get(n):
+                    x0, _, x1, _ = H.bounds(nuevo[b])
+                    nuevo[n] = [[(op, tuple((x0 + x1 - x, C.X_HEIGHT - y) for x, y in a)) for op, a in c] for c in nuevo[b]]
         # más negra → más junta: los lados siguen a la contraforma, o al valor «lados» del estilo
         f = e[m].get("lados") or (F.medida_n(nuevo["n"])[1] / F.medida_n(g["n"])[1]) ** .8
         na, ng = {}, {}
