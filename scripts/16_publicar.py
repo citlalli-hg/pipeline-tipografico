@@ -214,6 +214,9 @@ def maestros(solo=None, crudos=False):
             entre, sa = bases[de[0]], F.medida_n(bases[de[0]][0]["n"])[0]
             t = (s1 - s0) / (s0 - sa)
             nuevo.update(prolongar(entre[0], g, t, ancho))
+            if t > 0 and C.SEPARADAS:
+                import claves
+                claves.equilibrar(nuevo, g0, s_dib, s1)
         propias_m = F.hojas_de(m)
         if C.SEPARADAS and not propias_m:              # una fuente sin dibujar
             retocar(nuevo, g, s0, s1)
@@ -761,6 +764,39 @@ def _fundir(u):
     return u
 
 
+def estilos_finales(e=None, ms=None, uni=None, avisos=()):
+    """({estilo: propuesta}, {estilo: con las hojas clave aplicadas}, unicodes, notas de cada clave), con itálicas y
+    sin inclinar. Cada itálica sale de su recta ya corregida."""
+    import claves
+    import pulir
+    if ms is None:
+        e, ms, uni, avisos = maestros()
+    yo, base, final, notas, informe = sys.modules[__name__], {}, {}, {}, {}
+    recta = ms[C.ESTILO_DIBUJO]
+    inclinada = IT.maestro(yo, C.ESTILO_DIBUJO, *recta, uni) if C.ITALICA else None
+    for m in ms:
+        asta, propias = F.medida_n(ms[m][0]["n"])[0], F.hojas_de(m) if m != C.ESTILO_DIBUJO else ms[m][0]
+        g, adv = ms[m]
+        if m != C.ESTILO_DIBUJO:
+            g, adv, informe[m] = pulir.pulir(yo, g, adv, *recta, asta, propias)
+        base[m] = g, adv
+        g, adv, notas[m] = claves.aplicar(yo, m, g, adv, uni, propias)
+        final[m] = g, adv
+        if C.ITALICA:
+            it = IT.nombre(m)
+            propias = F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ()
+            gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, g, adv, uni), *inclinada, F.medida_n(g["n"])[0], propias)
+            base[it] = gi, ai
+            gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias)
+            final[it] = gi, ai
+    for a in avisos:
+        print("AVISO:", a)
+    for m, x in informe.items():
+        if x:
+            print(f"pulido {m}: " + " · ".join(f"{n} ({q})" for n, q in sorted(x.items())))
+    return base, final, uni, notas
+
+
 def fuentes():
     from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, SourceDescriptor
     e, ms, uni, avisos = maestros()
@@ -769,30 +805,22 @@ def fuentes():
     DEST.mkdir(parents=True)
     slug = C.FAMILY.replace(" ", "")
     if C.SEPARADAS:
-        import pulir
         rutas, yo = [], sys.modules[__name__]
-        recta = ms[C.ESTILO_DIBUJO]
-        inclinada = IT.maestro(yo, C.ESTILO_DIBUJO, *recta, uni) if C.ITALICA else None
-        informe = {}
-        for m in ms:
-            asta = F.medida_n(ms[m][0]["n"])[0]
-            if m != C.ESTILO_DIBUJO:
-                *ms[m], informe[m] = pulir.pulir(yo, *ms[m], *recta, asta, F.hojas_de(m))
-            u = _ufo(m, e[m]["wght"], *ID.anadir(yo, m, *ms[m], uni))
+        import claves
+        base, final, uni, claves_ = estilos_finales(e, ms, uni, avisos)
+        claves.hojas(base, uni, base[C.ESTILO_DIBUJO][0])      # lo corregido se conserva
+        claves.lamina(final)
+        for m, (g, adv) in final.items():
+            recto = m.replace("Italic", "").strip() or C.ESTILO_DIBUJO
+            gi, ai, ui = ID.anadir(yo, m, g, adv, uni)
+            u = _ufo(m, e[recto]["wght"], gi, ai, ui)
+            if "Italic" in m:
+                u = IT.inclinar_ufo(u, ui)
             rutas.append(DEST / f"{slug}-{m.replace(' ', '')}.ufo")
             _fundir(u).save(rutas[-1], overwrite=True)
-            if C.ITALICA:
-                it = IT.nombre(m)
-                gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, *ms[m], uni), *inclinada, asta, F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ())
-                gi, ai, ui = ID.anadir(yo, it, gi, ai, uni)
-                u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], gi, ai, ui), ui)
-                rutas.append(DEST / f"{slug}-{it.replace(' ', '')}.ufo")
-                _fundir(u).save(rutas[-1], overwrite=True)
-        for a in avisos:
-            print("AVISO:", a)
-        for m, notas in informe.items():
-            if notas:
-                print(f"pulido {m}: " + " · ".join(f"{n} ({q})" for n, q in sorted(notas.items())))
+        for m, x in claves_.items():
+            for n, t in x.items():
+                print(f"clave {m} · {n}: {t}")
         return rutas
     ds = DesignSpaceDocument()
     orden = sorted(ms, key=lambda m: e[m]["wght"])

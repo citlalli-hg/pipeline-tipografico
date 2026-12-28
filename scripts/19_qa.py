@@ -1,4 +1,4 @@
-"""Etapa 11: QA de lanzamiento. Revisa la familia ya compilada como se revisa un producto antes de salir.
+"""Etapa 13: QA de lanzamiento. Revisa la familia ya compilada como se revisa un producto antes de salir.
 
 Uso:  python pipeline/scripts/19_qa.py [--estricto] [--rapido]     (o `mise run lanzamiento`)
 Lee fonts/{otf,ttf,webfonts}. Escribe proofs/lanzamiento.md y proofs/lanzamiento.html (textos por idioma).
@@ -149,7 +149,8 @@ def glifos(fs, inf):
     ref = {it: next((f for f in fs if f.italica == it and f.wght == 400), None) for it in (False, True)}
     areas = {}
     for f in fs:
-        base = ref[f.italica]
+        # las itálicas se comparan con la itálica dibujada, y esa con la recta
+        base = ref[False] if f is ref[True] else ref[f.italica]
         for n in f.orden:
             pen = DecomposingRecordingPen(f.gs)
             f.gs[n].draw(pen)
@@ -486,7 +487,8 @@ def entrega(fs, inf):
     inf.poner(B, "Versión de lanzamiento", OK if float(C.VERSION) >= 1 else REVISAR, f"{C.VERSION}: la 1.000 la pones cuando apruebes la familia")
     lic = fs[0].t["name"].getDebugName(13)
     inf.poner(B, "Licencia", OK if lic else REVISAR, lic or "sin decidir; hace falta antes de vender o publicar")
-    dib = [e for e in C.ESTILOS or () if e == C.ESTILO_DIBUJO or (C.ROOT / "hojas" / "familia" / e).is_dir()]
+    import claves
+    dib = [e for e in C.ESTILOS or () if e == C.ESTILO_DIBUJO or (C.ROOT / "hojas" / "familia" / e).is_dir() or claves.corregidas(e)]
     gen = [e for e in C.ESTILOS or () if e not in dib]
     inf.poner(B, "Estilos revisados a mano", OK if not gen else REVISAR, f"con hoja propia: {', '.join(dib) or fs[0].nombre}" + (f"; calculados, por revisar: {', '.join(gen)}" if gen else ""))
 

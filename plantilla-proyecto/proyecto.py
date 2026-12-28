@@ -57,6 +57,9 @@ ESPACIADO = {}
 # SEPARADAS = True
 # ITALICA = {"angulo": 10, "ancho": .95}
 
+# --- Glifos clave (opcional, ver pipeline/docs/claves.md) ---------------------------------------
+# CLAVES = {"t": ""}             # cambia qué letras siguen a una clave
+
 # --- Versalitas (opcional, ver pipeline/docs/versalitas.md) ------------------------------------
 # alto: entre 1,08 y 1,2 veces la altura de x; ancho: cuánto más anchas que la mayúscula reducida.
 # VERSALITAS = {"alto": 565, "ancho": 1.08}

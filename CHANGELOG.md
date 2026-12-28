@@ -2,6 +2,12 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Hojas de glifos clave
+
+- `scripts/claves.py`: con `SEPARADAS`, `publicar` crea `hojas/claves/<Estilo>/` con 16 glifos para revisar a mano. Cada corrección pasa a las letras de su grupo (grueso, fino y ancho). Tareas `claves`, `claves-estado` y `claves-soltar`; `CLAVES` cambia los grupos. Método en `docs/claves.md`.
+- Pesos prolongados (Black, Thin): cada letra se equilibra hacia el grueso y el fino que tocan en ese peso.
+- Los puntos de i y j vuelven a ser círculos aunque el cambio sea grande; la QA compara también la itálica dibujada con la recta.
+
 ## 2026-12-27 — QA de lanzamiento
 
 - `mise run lanzamiento` (`scripts/19_qa.py`): seis bloques de pruebas sobre la familia compilada —glifos, reproducibilidad, coherencia con el brief, accesibilidad, idiomas y uso, y entrega— con informe y página de textos en 34 idiomas. `lanzamiento-estricto` se detiene si algo bloquea; corre en GitHub Actions. Método en `docs/qa.md`.

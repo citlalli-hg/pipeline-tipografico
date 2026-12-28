@@ -108,6 +108,8 @@ BRIEF = []
 
 # Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
 VERSALITAS = None
+# Glifos clave (scripts/claves.py): {clave: "letras que la siguen"}, solo lo que cambia
+CLAVES = {}
 
 # Publicación (16_publicar.py, docs/publicar.md). Vacío = no se escribe en la fuente.
 METRICAS_LINEA = None       # (ascendente, descendente negativo) de typo y hhea; None = ASCENT y -DESCENT

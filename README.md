@@ -30,8 +30,9 @@ Cómo se comparten el pipeline y sus actualizaciones: [docs/proyectos.md](docs/p
 | 8 OpenType | `sources/features.fea` | FontForge | — |
 | 9 Build y QA | OTF, TTF, WOFF2, Font Bakery y PDF de pruebas | FontForge, fontTools, drawbot-skia | `build`, `qa`, `pruebas` |
 | 10 Publicar | Familia completa en TTF, OTF, WOFF2 y variable | fontmake | `publicar` |
-| 11 Microtipografía | Gris, blancos, justificado y lectura en papel y pantalla | HarfBuzz, FreeType | `micro`, `micro-espaciado` |
-| 12 QA de lanzamiento | Última compuerta: glifos, sistemas, brief, accesibilidad, idiomas y entrega ([docs/qa.md](docs/qa.md)) | HarfBuzz, OTS | `lanzamiento`, `lanzamiento-estricto` |
+| 11 Glifos clave | 16 letras por estilo que se revisan a mano y arrastran a las demás ([docs/claves.md](docs/claves.md)) | fontTools, Affinity | `claves`, `claves-estado` |
+| 12 Microtipografía | Gris, blancos, justificado y lectura en papel y pantalla | HarfBuzz, FreeType | `micro`, `micro-espaciado` |
+| 13 QA de lanzamiento | Última compuerta: glifos, sistemas, brief, accesibilidad, idiomas y entrega ([docs/qa.md](docs/qa.md)) | HarfBuzz, OTS | `lanzamiento`, `lanzamiento-estricto` |
 
 Metodología y bibliografía: [docs/pipeline.md](docs/pipeline.md). Qué dibujar primero: [docs/set-semilla.md](docs/set-semilla.md). Vectorización y calidad de curvas: [docs/vectorizacion.md](docs/vectorizacion.md). Hojas de Affinity: [docs/hojas.md](docs/hojas.md). Pesos y familia: [docs/familia.md](docs/familia.md). Publicar y licencias: [docs/publicar.md](docs/publicar.md). Microtipografía: [docs/microtipografia.md](docs/microtipografia.md).
 

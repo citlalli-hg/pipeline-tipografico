@@ -92,7 +92,9 @@ def puntos_redondos(P, cs, ref):
     for c, r in zip(cs, ref):
         x0, y0, x1, y1 = P.H.bounds([r])
         w, h = x1 - x0, y1 - y0
-        solo = not any(o is not r and x0 < P.H.bounds([o])[0] < x1 and y0 < P.H.bounds([o])[1] < y1 for o in ref)      # no es un anillo
+        cajas = [P.H.bounds([o]) for o in ref if o is not r]
+        dentro = lambda a, b: b[0] < a[0] and b[1] < a[1] and a[2] < b[2] and a[3] < b[3]  # noqa: E731
+        solo = not any(dentro(b, (x0, y0, x1, y1)) or dentro((x0, y0, x1, y1), b) for b in cajas)      # ni anillo ni contraforma
         if solo and 0 < w < 200 and .94 < w / h < 1.06 and abs(_area(r) / (w * h) - .785) < .02:
             x0, y0, x1, y1 = P.H.bounds([c])
             d = (x1 - x0 + y1 - y0) / 2
@@ -353,7 +355,7 @@ def pulir(P, g, adv, ref, ref_adv, asta, propias=()):
             for que, f in (("punto redondo", lambda c, r: puntos_redondos(P, c, r)), ("remate", remates_enteros), ("trazo cruzado", reparar),
                            ("aire entre remates", lambda c, r: pies(P, c, r) if asta > ASTA_NEGRA else (c, False))):
                 nuevo, si = f(cs, ref[n])
-                if si and (que == "aire entre remates" or cambio(cs, nuevo) < 1200):      # una reparación es un retoque, no otro dibujo
+                if si and (que in ("aire entre remates", "punto redondo") or cambio(cs, nuevo) < 1200):      # una reparación es un retoque, no otro dibujo
                     cs = nuevo
                     hecho.append(que)
             if hecho:

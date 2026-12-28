@@ -141,6 +141,7 @@ def main():
             lines.append(f"- … y {len(a) - 60} avisos más")
         lines.append("")
     for carpeta, es_hoja in ((C.ROOT / "hojas", True), (C.ROOT / "hojas" / "semilla", True),
+                             *((d, True) for d in sorted((C.ROOT / "hojas" / "claves").glob("*")) if d.is_dir()),
                              (C.ROOT / "template" / "semilla", True), (C.ROOT / "glyphs-svg", False)):
         svgs = sorted(carpeta.glob("*.svg")) if carpeta.is_dir() else []
         if not svgs:
