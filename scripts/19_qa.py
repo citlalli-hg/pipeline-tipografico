@@ -43,7 +43,7 @@ if not FORMATOS["otf"].is_dir():               # proyecto de un solo estilo: tod
 INFORME = C.ROOT / "proofs" / "lanzamiento.md"
 MUESTRA = C.ROOT / "proofs" / "lanzamiento.html"
 FUNDIDAS = pulir.FUNDIDAS | {"AE", "ae.sc", "ampersand", "ampersand.sc"}      # al engrosar cambian de huecos sin dejar de leerse
-CONFUSAS = ("Il", "I1", "l1", "O0", "o0", "S5", "B8", "Z2", "rn m", "cl d", "ce", "ao", "6b", "9q", "uv")
+CONFUSAS = ("Il", "I1", "l1", "O0", "o0", "S5", "B8", "Z2", "ce", "ao", "6b", "9q", "uv")
 
 
 # --- Lectura ---------------------------------------------------------------------------------
@@ -328,15 +328,25 @@ def coherencia(fs, inf):
     saltos = [b / a for a, b in zip(astas, astas[1:])]
     malos = {f.nombre: [f"×{s:.2f}"] for f, s in zip(serie[1:], saltos) if s < 1.08}
     inf.juntar(B, "Los pesos se distinguen", malos, "asta de la n: " + " · ".join(f"{f.nombre} {a:.0f}" for f, a in zip(serie, astas)))
-    propias = {f.nombre: [ch for ch in "an" if len(f.de(ch)) == len(next(x for x in serie if x.wght == f.wght).de(ch))
-                          and f.avance(f.cmap[ord(ch)]) == next(x for x in serie if x.wght == f.wght).avance(f.cmap[ord(ch)])] for f in fs if f.italica}
-    inf.juntar(B, "Itálica verdadera, no inclinada", propias, "a, n y f con forma propia")
+    propias = {}
+    for f in (x for x in fs if x.italica):
+        recta = next((x for x in serie if x.wght == f.wght), None)
+        t = math.tan(math.radians(-f.t["post"].italicAngle))
+        for ch in "anf" if recta else "":                  # se endereza, se iguala el ancho y se compara con la recta
+            cs = [[(op, tuple((x - t * y, y) for x, y in a)) for op, a in c] for c in f.de(ch)]
+            b, r = bounds(cs), bounds(recta.de(ch))
+            k = (r[2] - r[0]) / (b[2] - b[0])
+            d = _dif(_normal([[(op, tuple((x * k, y) for x, y in a)) for op, a in c] for c in cs]), _normal(recta.de(ch)))
+            if d < .15:
+                propias.setdefault(f.nombre, []).append(f"{ch} {d:.0%}")
+    if any(f.italica for f in fs):
+        inf.juntar(B, "Itálica verdadera, no inclinada", propias, "a, n y f enderezadas difieren de la recta 15 % o más")
 
 
 # --- 4. Accesibilidad --------------------------------------------------------------------------
 
-def _normal(cs, alto=1000):
-    x0, y0, x1, y1 = bounds(cs)
+def _normal(cs):
+    x0, _, x1, _ = bounds(cs)
     return [[(round((x - (x0 + x1) / 2) * 16), round(y * 16)) for x, y in _flatten(c, 10)] for c in cs]
 
 
@@ -355,7 +365,7 @@ def accesibilidad(fs, inf):
     parecidas, fino, cerradas, cifras, rn = {}, {}, {}, {}, {}
     for f in fs:
         for p in CONFUSAS:
-            if len(p) == 2 and all(ord(c) in f.cmap for c in p):
+            if all(ord(c) in f.cmap for c in p):
                 d = _dif(_normal(f.de(p[0])), _normal(f.de(p[1])))
                 if d < .15:
                     parecidas.setdefault(f.nombre, []).append(f"{p[0]}/{p[1]} {d:.0%}")
@@ -382,14 +392,13 @@ def accesibilidad(fs, inf):
     inf.juntar(B, "Contraformas abiertas", cerradas, "ojos de a e g s 3 6 8 9 con 2 600 u² o más")
     inf.juntar(B, "Cifras alineables en tablas", cifras, "todas con el mismo avance")
     zero = "zero" in {x.FeatureTag for x in fs[0].t["GSUB"].table.FeatureList.FeatureRecord}
-    inf.poner(B, "Cero distinguible de la O", OK if zero or "0/O" not in str(parecidas) else REVISAR,
+    inf.poner(B, "Cero distinguible de la O", OK if zero or not any(x.split()[0] in ("O/0", "o/0") for v in parecidas.values() for x in v) else REVISAR,
               "cero cortado con la función zero" if zero else "por ancho; no hay cero cortado (función zero)")
     # WCAG 2.2, 1.4.12: con letra +0,12 em, palabra +0,16 em y línea 1,5 el texto no pierde nada
-    pares = [f.nombre for f in fs if any(o != 0 for _, _, o, _ in f.componer("AVATAR To fi"))]
     lig = [f.nombre for f in fs if len(f.componer("fi", {"liga": False})) != 2]
     alto = (fs[0].t["hhea"].ascent - fs[0].t["hhea"].descent) / 1000
     inf.poner(B, "Espaciado de texto WCAG 1.4.12", OK if not lig and alto <= 1.5 else REVISAR,
-              f"línea natural {alto:.2f} ≤ 1,5 y las ligaduras se apagan con el espaciado" + (f"; {lista(pares)}" if lig else ""))
+              f"línea natural {alto:.2f} ≤ 1,5 y las ligaduras se apagan con el espaciado" + (f"; no se apagan en {lista(lig)}" if lig else ""))
 
 
 # --- 5. Idiomas y uso ----------------------------------------------------------------------------
