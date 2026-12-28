@@ -47,8 +47,15 @@ runs:
             && /tmp/publicar/bin/python pipeline/scripts/17_microtipografia.py todo \
             || echo "La familia o la microtipografía no terminaron; ver el registro"
         fi
-    - name: Publicar resultados
+    - name: QA de lanzamiento (se detiene si algo bloquea la publicación)
       if: steps.maestro.outputs.existe == 'true'
+      shell: bash
+      run: |
+        if [ -d fonts/otf ] && [ -x /tmp/publicar/bin/python ]; then
+          /tmp/publicar/bin/python pipeline/scripts/19_qa.py --estricto
+        fi
+    - name: Publicar resultados
+      if: always() && steps.maestro.outputs.existe == 'true'
       uses: actions/upload-artifact@v4
       with:
         name: ${{ inputs.artefacto }}

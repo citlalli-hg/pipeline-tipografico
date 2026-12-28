@@ -64,6 +64,9 @@ ESPACIADO = {}
 # --- Todos los idiomas latinos (opcional, ver pipeline/docs/idiomas.md) ---------------------------
 # IDIOMAS = True                 # pide SEPARADAS y un proyecto/idiomas.py con las letras base nuevas
 
+# --- Medidas del brief (opcional, ver pipeline/docs/qa.md) ----------------------------------------
+# BRIEF = [("Altura de x", "alto", "x", 495, 505), ("Asta de caja baja", "asta", "n", 86, 90, 200)]
+
 # --- Publicación (opcional, ver pipeline/docs/publicar.md) --------------------------------------
 # METRICAS_LINEA = (960, -280)   # interlineado común: por encima del acento más alto y debajo de lo más bajo
 # LICENCIA = "OFL"               # o el texto de una licencia comercial, con LICENCIA_URL

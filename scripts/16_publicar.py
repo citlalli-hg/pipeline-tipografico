@@ -429,6 +429,9 @@ def _ufo(estilo, wght, g, adv, uni):
 
     dibujar(".notdef", [[("moveTo", ((60, 0),)), ("lineTo", ((440, 0),)), ("lineTo", ((440, 700),)), ("lineTo", ((60, 700),)), ("closePath", ())],
                         [("moveTo", ((110, 50),)), ("lineTo", ((110, 650),)), ("lineTo", ((390, 650),)), ("lineTo", ((390, 50),)), ("closePath", ())]], 500)
+    if C.SEPARADAS:
+        import pulir
+        g = {n: pulir.limpiar(sys.modules[__name__], cs) for n, cs in g.items()}
     for n in g:
         dibujar(n, g[n], adv[n], [uni[n]] + DOBLES.get(n, []) if n in uni else None)
     if "uni00A0" not in u and "space" in u:
@@ -723,11 +726,39 @@ def _kern(u, estilo=""):
 
     fea = re.sub(r"@(\w+) = \[([^\]]*)\];", completar, fea)
     fea = "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
-    extra_it = (C.ITALICA or {}).get("kern", {}) if "Italic" in estilo else {}      # la f con cola choca donde la recta no
+    extra_it = dict((C.ITALICA or {}).get("kern", {})) if "Italic" in estilo else {}      # la f con cola choca donde la recta no
     ls = [f"  pos {x} {y} {v};" for (x, y), v in extra_it.items() if x in u and y in u]
     if ls:
         fea = "feature kern {\n" + "\n".join(ls) + "\n} kern;\n\n" + fea
     return fea + "\n\n" + V.kern(fea, u) if C.VERSALITAS else fea
+
+
+def _corregidas(estilo):
+    """¿Hay algo corregido a mano en las hojas de ese estilo?"""
+    man = F.K._manifiesto(F.HOJAS_FAMILIA / estilo)
+    return bool(man) and any(h == PROPIA for f in man["familias"].values() for h in f.values())
+
+
+def _fundir(u):
+    """Funde solo los glifos cuyas piezas se enciman (ogonek, cedilla, barras). fontmake ya no une contornos: al
+    repetir la unión dejaba astillas de una unidad."""
+    import pulir
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    for gl in u:
+        pen = DecomposingRecordingPen(u)
+        gl.draw(pen)
+        cs = H.contours_of(pen.value)
+        f = pulir.forma(cs) if cs else (0, 0, 0)
+        if not cs or gl.components and f[0] + f[1] == len(cs) and not f[2]:
+            continue
+        cs = pulir.limpiar(sys.modules[__name__], cs)
+        gl.clearContours()
+        gl.clearComponents()
+        pen = gl.getPen()
+        for c in cs:
+            for op, a in c:
+                getattr(pen, op)(*[(int(round(x)), int(round(y))) for x, y in a])
+    return u
 
 
 def fuentes():
@@ -738,19 +769,30 @@ def fuentes():
     DEST.mkdir(parents=True)
     slug = C.FAMILY.replace(" ", "")
     if C.SEPARADAS:
+        import pulir
         rutas, yo = [], sys.modules[__name__]
+        recta = ms[C.ESTILO_DIBUJO]
+        inclinada = IT.maestro(yo, C.ESTILO_DIBUJO, *recta, uni) if C.ITALICA else None
+        informe = {}
         for m in ms:
+            asta = F.medida_n(ms[m][0]["n"])[0]
+            if m != C.ESTILO_DIBUJO:
+                *ms[m], informe[m] = pulir.pulir(yo, *ms[m], *recta, asta, F.hojas_de(m))
             u = _ufo(m, e[m]["wght"], *ID.anadir(yo, m, *ms[m], uni))
             rutas.append(DEST / f"{slug}-{m.replace(' ', '')}.ufo")
-            u.save(rutas[-1], overwrite=True)
+            _fundir(u).save(rutas[-1], overwrite=True)
             if C.ITALICA:
                 it = IT.nombre(m)
-                gi, ai, ui = ID.anadir(yo, it, *IT.maestro(yo, m, *ms[m], uni), uni)
+                gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, *ms[m], uni), *inclinada, asta, F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ())
+                gi, ai, ui = ID.anadir(yo, it, gi, ai, uni)
                 u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], gi, ai, ui), ui)
                 rutas.append(DEST / f"{slug}-{it.replace(' ', '')}.ufo")
-                u.save(rutas[-1], overwrite=True)
+                _fundir(u).save(rutas[-1], overwrite=True)
         for a in avisos:
             print("AVISO:", a)
+        for m, notas in informe.items():
+            if notas:
+                print(f"pulido {m}: " + " · ".join(f"{n} ({q})" for n, q in sorted(notas.items())))
         return rutas
     ds = DesignSpaceDocument()
     orden = sorted(ms, key=lambda m: e[m]["wght"])
@@ -894,7 +936,7 @@ def separadas():
     with tempfile.TemporaryDirectory() as tmp:
         for ext in ("ttf", "otf"):
             for u in ufos:
-                subprocess.run([sys.executable, "-m", "fontmake", "-u", str(u), "--verbose", "ERROR", "--overlaps-backend", "pathops", "-o", ext,
+                subprocess.run([sys.executable, "-m", "fontmake", "-u", str(u), "--verbose", "ERROR", "--keep-overlaps", "-o", ext,
                                 "--output-dir", str(dirs[ext])], check=True, cwd=tmp)
     ttfs = sorted(dirs["ttf"].glob("*.ttf"))
     if C.AUTOHINT:

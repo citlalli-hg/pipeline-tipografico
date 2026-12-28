@@ -11,3 +11,7 @@ freetype-py>=2.3
 pyphen>=0.14
 reportlab>=4
 skia-pathops            # une los trazos de cada fuente separada
+booleanOperations       # segundo motor: repite las uniones que fallan
+pyclipper               # áreas y contraformas (scripts/pulir.py)
+# Para `mise run lanzamiento` (scripts/19_qa.py)
+opentype-sanitizer      # el filtro de Chrome y Firefox

@@ -24,7 +24,8 @@ Resumen del proceso. La versión completa, con metodología y bibliografía, est
 8. **OpenType** — `sources/features.fea`: `case`, `liga`, `calt`.
 9. **Build y QA** — OTF, TTF, WOFF2, Font Bakery y pruebas impresas de cabeza, en espejo y desenfocadas. → `pipeline/scripts/04_build.py`, `pipeline/scripts/05_pruebas.py`
 10. **Publicar** — familia completa con todos los glifos en TTF, OTF, WOFF2 y variable: `mise run publicar` (→ [publicar.md](publicar.md)).
-11. **Microtipografía (última compuerta)** — ¿la familia forma buenos bloques de texto en papel y pantalla? Gris, blancos entre letras, justificado, cuerpos mínimos y prueba de lectura: `mise run micro` → `proofs/microtipografia/` (→ [microtipografia.md](microtipografia.md)). Sin pasarla no se lanza.
+11. **Microtipografía** — ¿la familia forma buenos bloques de texto en papel y pantalla? Gris, blancos entre letras, justificado, cuerpos mínimos y prueba de lectura: `mise run micro` → `proofs/microtipografia/` (→ [microtipografia.md](microtipografia.md)). Sin pasarla no se lanza.
+12. **QA de lanzamiento (última compuerta)** — ¿la familia está lista para otros? Glifos, sistemas, brief, accesibilidad, idiomas y entrega: `mise run lanzamiento` → `proofs/lanzamiento.md`. El código que la genera lo revisan DeepSeek y Claude en el PR (→ [qa.md](qa.md)).
 
 ## Bibliografía principal
 

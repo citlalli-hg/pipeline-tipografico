@@ -101,7 +101,10 @@ SEPARADAS = False
 # Itálicas (italica.py, docs/italica.md): {"angulo": 10, "ancho": .95}. None = no tiene. Pide SEPARADAS.
 ITALICA = None
 # Letras y marcas para todos los idiomas latinos (idiomas.py, docs/idiomas.md). Pide SEPARADAS y proyecto/idiomas.py.
+# True = todos; una cadena con caracteres = solo esos, para ampliar por etapas.
 IDIOMAS = False
+# Medidas del brief que comprueba `mise run lanzamiento` (19_qa.py, docs/qa.md)
+BRIEF = []
 
 # Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
 VERSALITAS = None

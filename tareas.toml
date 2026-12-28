@@ -146,3 +146,11 @@ run = "python pipeline/scripts/17_microtipografia.py espaciado"
 [micro-estricto]
 description = "Informe de microtipografía; termina con error si algo falla"
 run = "python pipeline/scripts/17_microtipografia.py medir --estricto"
+
+[lanzamiento]
+description = "QA de lanzamiento: glifos, sistemas, brief, accesibilidad e idiomas (proofs/lanzamiento.md y .html)"
+run = "python pipeline/scripts/19_qa.py"
+
+[lanzamiento-estricto]
+description = "QA de lanzamiento; termina con error si algo bloquea la publicación"
+run = "python pipeline/scripts/19_qa.py --estricto"
