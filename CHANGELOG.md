@@ -4,6 +4,7 @@ Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabo
 
 ## 2026-12-27 — Lados por peso
 
+- `17_microtipografia.py`: la cascada de la prueba en pantalla usa frases enteras; antes cortaba el texto a media palabra.
 - `ESTILOS` acepta `lados`: cuánto se cierran los lados de un maestro al engrosar (`15_familia.py`, `16_publicar.py`). Sin él nada cambia.
 - `16_publicar.py`: al cambiar de peso, los cortes de los vértices conservan su altura, las tildes engrosan sin perder la onda y la viñeta sigue redonda.
 
