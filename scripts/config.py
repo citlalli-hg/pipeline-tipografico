@@ -95,6 +95,9 @@ FILETE_MIN = 30             # al aligerar, ningún filete baja de aquí
 ARRASTRE_REMATE = 0.85      # cuánto acompaña la punta del remate al borde del asta (1 = vuelo constante)
 ESPACIO_PALABRA = 250       # ancho del espacio en las fuentes de la familia
 
+# Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
+VERSALITAS = None
+
 # Publicación (16_publicar.py, docs/publicar.md). Vacío = no se escribe en la fuente.
 METRICAS_LINEA = None       # (ascendente, descendente negativo) de typo y hhea; None = ASCENT y -DESCENT
 LICENCIA = None             # "OFL" o el texto de una licencia comercial

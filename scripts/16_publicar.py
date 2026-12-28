@@ -5,6 +5,8 @@ las librerías de fuentes (ver docs/publicar.md).
     python pipeline/scripts/16_publicar.py hojas [--conservar n,m,…]
         → hojas/familia/<Estilo>/: pone al día las hojas de cada maestro extremo con todas las semillas
           (letras, cifras y signos). Conserva lo que se corrigió a mano y lo que diga --conservar.
+    python pipeline/scripts/16_publicar.py versalitas   → hojas/versalitas/: las hojas de versalitas, si proyecto.py
+        define VERSALITAS (docs/versalitas.md). Conserva lo corregido a mano.
     python pipeline/scripts/16_publicar.py construir    → fonts/{ttf,otf,webfonts,variable}/ (corre antes «fuentes»)
 
 De dónde sale cada glifo:
@@ -27,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import composicion as CO  # noqa: E402
 import config as C  # noqa: E402
+import versalitas as V  # noqa: E402
 
 F = importlib.import_module("15_familia")
 H = F.H
@@ -140,7 +143,7 @@ def _mover(cs, dx=0, dy=0):
     return [[(op, tuple((x + dx, y + dy) for x, y in a)) for op, a in c] for c in cs]
 
 
-def leer_dibujo():
+def leer_dibujo(versalitas=True):
     """({glifo: contornos en su sitio}, {glifo: avance}, {glifo: unicode}) del estilo dibujado, sin acentuadas."""
     from fontTools.pens.recordingPen import DecomposingRecordingPen
     from fontTools.ttLib import TTFont
@@ -163,6 +166,8 @@ def leer_dibujo():
         g[n], adv[n] = cs, t["hmtx"][n][0]
         if n in cmap:
             uni[n] = cmap[n]
+    if C.VERSALITAS and versalitas:
+        V.anadir(sys.modules[__name__], g, adv, uni)
     return g, adv, uni
 
 
@@ -342,9 +347,9 @@ def _ufo(estilo, wght, g, adv, uni):
         gl.anchors.append(Anchor(0, C.X_HEIGHT, "_topright"))
         marcas.append(gl.name)
 
-    def anclar(n, ch, contornos, sobre=None):
+    def anclar(n, ch, contornos, sobre=None, alto=None):
         x0, _, x1, _ = H.bounds(contornos)
-        alto = alto_may if ch.isupper() or ch in CO.ASCENDENTE else C.X_HEIGHT
+        alto = alto or (alto_may if ch.isupper() or ch in CO.ASCENDENTE else C.X_HEIGHT)
         a = u[n].anchors
         if sobre != "arriba":
             a.append(Anchor(r((x0 + x1) / 2), r(alto), "top"))
@@ -366,6 +371,14 @@ def _ufo(estilo, wght, g, adv, uni):
         base = CO.SIN_PUNTO.get(ch) if clase == "arriba" and hay(CO.SIN_PUNTO.get(ch, "")) else de[ord(ch)]
         if clase != "lateral":
             anclar(n, ch, g[base], clase)
+
+    if C.VERSALITAS:
+        for n, sc in V.nombres(uni).items():
+            if hay(sc) and chr(uni[n]).isalpha():
+                anclar(sc, chr(uni[n]), g[sc], alto=C.VERSALITAS["alto"])
+        for sc, ch, base, clase in V.acentuadas(u, g, uni, tinta, hay, _borde_alto):
+            if clase != "lateral":
+                anclar(sc, ch, g[base], clase, alto=C.VERSALITAS["alto"])
 
     # variantes para idiomas (locl)
     if "Idotaccent" in u and "i" in u:
@@ -445,7 +458,7 @@ def _funciones(u, marcas):
     hay = lambda *n: all(x in u for x in n)  # noqa: E731
     t = ["# Generado por pipeline/scripts/16_publicar.py", "languagesystem DFLT dflt;", "languagesystem latn dflt;"]
     idiomas = []
-    ccmp, locl = [], []
+    ccmp, locl, sueltas = [], [], []    # sueltas: fuera de `locl`, o valdrían para todos los idiomas
     arriba = [m for m in marcas if any(a.name == "_top" for a in u[m].anchors)]
     if hay("dotlessi", "dotlessj"):
         ccmp.append(f"  lookup sin_punto {{\n    sub [i j]' [{' '.join(arriba)}] by [dotlessi dotlessj];\n  }} sin_punto;")
@@ -453,22 +466,25 @@ def _funciones(u, marcas):
         ccmp.append("  lookup caron_lateral {\n    sub [d l L t] uni030C' by uni030C.alt;\n  } caron_lateral;")
     if hay("i.loclTRK"):
         idiomas += ["TRK ", "AZE ", "CRT ", "KAZ ", "TAT "]
-        locl.append("  lookup turco { sub i by i.loclTRK; } turco;")
+        sueltas.append("lookup turco { sub i by i.loclTRK; } turco;")
         locl += [f"  script latn; language {x.strip()} exclude_dflt; lookup turco;" for x in ("TRK", "AZE", "CRT", "KAZ", "TAT")]
     if hay("Scedilla", "scedilla", "uni0218", "uni0219"):
         idiomas += ["ROM ", "MOL "]
-        locl.append("  lookup rumano { sub Scedilla by uni0218; sub scedilla by uni0219; } rumano;")
+        sueltas.append("lookup rumano { sub Scedilla by uni0218; sub scedilla by uni0219; } rumano;")
         locl += [f"  script latn; language {x} exclude_dflt; lookup rumano;" for x in ("ROM", "MOL")]
     if hay("periodcentered.loclCAT", "l", "L"):
         idiomas.append("CAT ")
-        locl.append("  lookup catalan {\n    sub l periodcentered' l by periodcentered.loclCAT;\n"
-                    "    sub L periodcentered' L by periodcentered.loclCAT.case;\n  } catalan;")
+        sueltas.append("lookup catalan {\n    sub l periodcentered' l by periodcentered.loclCAT;\n"
+                    "    sub L periodcentered' L by periodcentered.loclCAT.case;\n} catalan;")
         locl.append("  script latn; language CAT exclude_dflt; lookup catalan;")
     t += [f"languagesystem latn {x.strip()};" for x in idiomas]
+    t += sueltas
     if ccmp:
         t.append("feature ccmp {\n" + "\n".join(ccmp) + "\n} ccmp;")
     if locl:
         t.append("feature locl {\n" + "\n".join(locl) + "\n} locl;")
+    if C.VERSALITAS:
+        t += V.funciones(u)
     cif = [n for n in H_CIFRAS if n + ".pnum" in u]
     if cif:
         a, b = " ".join(cif), " ".join(n + ".pnum" for n in cif)
@@ -507,7 +523,8 @@ def _kern(u):
         return f"@{m.group(1)} = [{' '.join(x for x in ns if x in u)}];"
 
     fea = re.sub(r"@(\w+) = \[([^\]]*)\];", completar, fea)
-    return "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
+    fea = "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
+    return fea + "\n\n" + V.kern(fea, u) if C.VERSALITAS else fea
 
 
 def fuentes():
@@ -642,6 +659,10 @@ def main():
     if orden == "hojas":
         extra = sys.argv[sys.argv.index("--conservar") + 1].split(",") if "--conservar" in sys.argv else []
         hojas([x for x in extra if x])
+    elif orden == "versalitas":
+        if not C.VERSALITAS:
+            sys.exit("define VERSALITAS en proyecto.py (docs/versalitas.md)")
+        V.hojas(sys.modules[__name__])
     elif orden == "fuentes":
         fuentes()
     elif orden == "construir":
