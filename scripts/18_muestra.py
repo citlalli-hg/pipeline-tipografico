@@ -43,7 +43,6 @@ IDIOMAS = [
     ("Türkçe", "tr", "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğarlar."),
     ("Azərbaycanca", "az", "Bütün insanlar ləyaqət və hüquqlarına görə azad və bərabər doğulurlar."),
     ("Tiếng Việt", "vi", "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân phẩm và quyền lợi."),
-    ("Hausa", "ha", "Su dai ’yan-adam, ana haifuwarsu ne duka ’yantattu, kuma kowannensu na da mutunci da hakkoki daidai da na kowa."),
     ("Eʋegbe", "ee", "Wodzi amegbetɔwo katã ablɔɖeviwoe eye wodzena bubu kple gomekpɔkpɔ sɔsɔe."),
 ]
 FUNCIONES = [("smcp", "Versalitas"), ("c2sc", "Versalitas"), ("pnum", "Cifras proporcionales"), ("onum", "Cifras elzevirianas")]

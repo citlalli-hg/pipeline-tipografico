@@ -1,0 +1,39 @@
+# DeepSeek revisa el código de cada pull request y deja un comentario. No fusiona ni cambia nada.
+# Necesita el secreto DEEPSEEK_API_KEY (Settings › Secrets and variables › Actions). Ver docs/qa.md.
+name: Revisión de DeepSeek
+
+on:
+  pull_request:
+    paths: ["scripts/**", ".github/**", "tareas.toml", "plantilla-proyecto/**/*.py"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deepseek-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  deepseek:
+    # los PR desde otras cuentas no reciben el secreto
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pedir la revisión
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          TITULO: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          git diff "origin/$BASE...HEAD" -- '*.py' '*.yml' '*.toml' > /tmp/cambio.diff
+          python3 scripts/revision_ia.py /tmp/cambio.diff "$TITULO" > /tmp/comentario.md
+      - name: Comentar en el pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$NUMERO" --body-file /tmp/comentario.md

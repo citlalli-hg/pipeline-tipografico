@@ -178,8 +178,10 @@ def _zonas(glifo_bounds):
     return lambda y: any(abs(y - v) <= 14 for v in z)
 
 
-def propuesta(contornos, s0, s1, ancho=1.0):
-    """Glifo en otro peso, con los mismos nodos. `ancho` lo ensancha sin engordar las astas."""
+def propuesta(contornos, s0, s1, ancho=1.0, mapa=None):
+    """Glifo en otro peso, con los mismos nodos. `ancho` lo ensancha sin engordar las astas.
+    mapa: grosor de hoy → grosor nuevo, si no es el de grosor_nuevo (claves.py)."""
+    mapa = mapa or (lambda t: grosor_nuevo(t, s0, s1))
     base = [_nodos(c) for c in contornos]
     if not base:
         return []
@@ -202,7 +204,7 @@ def propuesta(contornos, s0, s1, ancho=1.0):
         vert = nor[1] ** 2                     # 1 = borde horizontal, 0 = borde vertical
         if g0 > limite:                        # no es un trazo: punta de remate, corte de vértice…
             return asta * C.ARRASTRE_REMATE * (1 - vert), nor, g0
-        dif = grosor_nuevo(g0, s0, s1) - g1
+        dif = mapa(g0) - g1
         if zona(q[1]):
             h = 0.0                            # el borde sobre la línea no se mueve…
         elif zona(op[1]):
@@ -335,10 +337,10 @@ def propuesta(contornos, s0, s1, ancho=1.0):
             if sn[i]:
                 sn[i] = ((q[0] + u[0] * lb, q[1] + u[1] * lb), sn[i][1])
         out.append(_contorno(nuevos, sn))
-    return _repasar(base, out, s0, s1)
+    return _repasar(base, out, s0, mapa)
 
 
-def _repasar(base, contornos, s0, s1, vueltas=8):
+def _repasar(base, contornos, s0, mapa, vueltas=8):
     """Uniones de arcos con astas (n, h, m, u, b, d, p, q): si el arco quedó más fino de lo que
     le toca, la unión se desliza sobre el borde del asta, con su asa. La forma no cambia."""
     ar0 = _aristas(base)
@@ -360,7 +362,7 @@ def _repasar(base, contornos, s0, s1, vueltas=8):
                 g = [_grosor(*_en(pts[i], segs[i], pts[(i + 1) % n], t), ar0)[0] for t in ts]
                 if min(g) < 0.62 * s0:
                     q = g.index(min(g))
-                    metas.append((ci, i, k, vecino, ts[q], grosor_nuevo(g[q], s0, s1)))
+                    metas.append((ci, i, k, vecino, ts[q], mapa(g[q])))
     gl = [_nodos(c, False) for c in contornos]
     for _ in range(vueltas):
         ar = _aristas(gl)

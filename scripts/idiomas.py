@@ -35,6 +35,11 @@ def activo():
     return bool(C.IDIOMAS) and GANCHO.is_file()
 
 
+def pedido(code):
+    """¿Entra este carácter? IDIOMAS = True los admite todos; con una cadena, solo los que nombra."""
+    return C.IDIOMAS is True or chr(code) in C.IDIOMAS
+
+
 def _proyecto():
     spec = importlib.util.spec_from_file_location("idiomas_proyecto", GANCHO)
     mod = importlib.util.module_from_spec(spec)
@@ -42,8 +47,69 @@ def _proyecto():
     return mod
 
 
-def unir(cs):
-    """Funde las piezas en un solo dibujo y quita astillas."""
+def fundido(cs):
+    """Áreas de la silueta que forman las piezas, con los contornos aplanados: positivas las piezas y negativas las
+    contraformas. Sirve para comprobar una unión: con trazos casi tangentes, el motor de curvas puede devolver un
+    dibujo roto sin avisar."""
+    import pyclipper
+    from contornos import _flatten
+    pc, hay = pyclipper.Pyclipper(), False
+    for c in cs:
+        try:
+            pc.AddPath([(round(x * 64), round(y * 64)) for x, y in _flatten(c)], pyclipper.PT_SUBJECT, True)
+            hay = True
+        except pyclipper.ClipperException:             # contorno sin área
+            pass
+    if not hay:
+        return []
+    return [pyclipper.Area(x) / 4096 for x in pc.Execute(pyclipper.CT_UNION, pyclipper.PFT_NONZERO, pyclipper.PFT_NONZERO)]
+
+
+def tinta(cs):
+    """Área que cubren las piezas."""
+    return sum(fundido(cs))
+
+
+def unir(cs, mini=0):
+    """Funde las piezas en un solo dibujo. Si el resultado no cubre lo mismo que las piezas, usa otro motor."""
+    debe = tinta(cs)
+    try:
+        r = _unir(cs, mini)
+        if abs(tinta(r) - debe) <= 150 + mini + .002 * debe:
+            return r
+    except Exception:  # noqa: BLE001 - el motor falla de varias formas; el otro decide
+        r = None
+    otra = _unir_alt(cs, mini)
+    if r is None or abs(tinta(otra) - debe) < abs(tinta(r) - debe):
+        return otra
+    return r
+
+
+def _unir_alt(cs, mini=0):
+    """La misma unión con booleanOperations, que trabaja con polígonos y recupera las curvas."""
+    from booleanOperations.booleanOperationManager import BooleanOperationManager
+    from fontTools.pens.recordingPen import RecordingPen
+    from ufoLib2.objects import Glyph
+    H = importlib.import_module("11_hojas")
+    gl = Glyph("x")
+    pen = gl.getPen()
+    for c in cs:
+        for op, a in c:
+            getattr(pen, op)(*[(round(x), round(y)) for x, y in a])
+    sal = Glyph("y")
+    BooleanOperationManager.union(list(gl.contours), sal.getPointPen())
+    rec = RecordingPen()
+    sal.draw(rec)
+    out = []
+    for c in H.contours_of(rec.value):
+        x0, y0, x1, y1 = H.bounds([c])
+        if min(x1 - x0, y1 - y0) > 9 and (x1 - x0) * (y1 - y0) > 700 and tinta([c]) >= mini:
+            out.append(c)
+    return out
+
+
+def _unir(cs, mini=0):
+    """Funde las piezas en un solo dibujo y quita astillas (y, si se pide, contornos de menos área que `mini`)."""
     import pathops
     from fontTools.pens.basePen import decomposeQuadraticSegment
     from fontTools.pens.recordingPen import RecordingPen
@@ -61,6 +127,7 @@ def unir(cs):
             if paso == 4:
                 raise
     rec = RecordingPen()
+    chicos = [abs(c.area) < mini for c in p.contours]
     p.draw(rec)
     ops, ult = [], (0, 0)
     for op, x in rec.value:                            # al fundir puede devolver curvas cuadráticas: se pasan a cúbicas
@@ -72,8 +139,10 @@ def unir(cs):
         ops.append((op, x))
         ult = x[-1] if x else ult
     out = []
-    for c in H.contours_of(ops):
+    for i, c in enumerate(H.contours_of(ops)):
         x0, y0, x1, y1 = H.bounds([c])
+        if mini and i < len(chicos) and chicos[i]:
+            continue
         if min(x1 - x0, y1 - y0) > 9 and (x1 - x0) * (y1 - y0) > 700:
             out.append(c)
     return out
@@ -108,6 +177,8 @@ def letras(P, fuente, g, adv, crudas=False):
     pesar = lambda cs, *r: P.pesar(P.F._normal(unir(cs)), *r)  # noqa: E731
     mod = _proyecto()
     L, K = mod.formas(g, adv, pesar)
+    L = {n: v for n, v in L.items() if pedido(v[2])}
+    K = {n: v for n, v in K.items() if pedido(v[1])}
     CLASE.clear()
     CLASE.update(getattr(mod, "COMO", {}))
     L = {n: (_normal(P, unir(cs)), a, u) for n, (cs, a, u) in L.items()}
@@ -224,6 +295,8 @@ def anclas(P, u, g, uni, hay):
 def costados(P, u, g, uni, hay):
     """Ancla del costado superior derecho en las letras de siempre (punto y coma al costado)."""
     from ufoLib2.objects import Anchor
+    if not any(clase == "costado" for _, clase in MARCAS.values()):
+        return
     for n, code in uni.items():
         if g.get(n) and n in u and unicodedata.category(chr(code)) in ("Lu", "Ll") and not any(a.name == "topright" for a in u[n].anchors):
             x1, y1 = P.H.bounds(g[n])[2:]
@@ -304,7 +377,7 @@ def componer(P, u, g, uni, tinta, hay):
 
     for code in (c for rr in RANGOS for c in rr):
         ch = chr(code)
-        if code in ya or unicodedata.category(ch) not in ("Lu", "Ll", "Lt"):
+        if code in ya or not pedido(code) or unicodedata.category(ch) not in ("Lu", "Ll", "Lt"):
             continue
         pz = _cadena(ch, de)
         if not pz or not pz[1]:
@@ -335,6 +408,8 @@ def hojas(P):
             dib, firmas = _hojas(fuente)
             propias = {n for n, cs in dib.items() if not H.same(cs, firmas[n])}
             L, _ = letras(P, fuente, g, adv)
+            if not L:
+                continue
             ns = sorted((n for n in L if unicodedata.category(chr(L[n][2]))[0] == "L" and unicodedata.category(chr(L[n][2])) != "Lm"), key=lambda n: (chr(L[n][2]).lower(), L[n][2]))
             cs = {n: (IT.inclinar(L[n][0]) if ital else L[n][0]) for n in ns}
             cs.update({n: IT.inclinar(g[n]) if ital else g[n] for n in ("n", "H")})

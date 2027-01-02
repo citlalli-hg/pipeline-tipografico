@@ -2,6 +2,24 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2026-12-27 — Hojas de glifos clave
+
+- `scripts/claves.py`: con `SEPARADAS`, `publicar` crea `hojas/claves/<Estilo>/` con 16 glifos para revisar a mano. Cada corrección pasa a las letras de su grupo (grueso, fino y ancho). Tareas `claves`, `claves-estado` y `claves-soltar`; `CLAVES` cambia los grupos. Método en `docs/claves.md`.
+- Pesos prolongados (Black, Thin): cada letra se equilibra hacia el grueso y el fino que tocan en ese peso.
+- Los puntos de i y j vuelven a ser círculos aunque el cambio sea grande; la QA compara también la itálica dibujada con la recta.
+
+## 2026-12-27 — QA de lanzamiento
+
+- `mise run lanzamiento` (`scripts/19_qa.py`): seis bloques de pruebas sobre la familia compilada —glifos, reproducibilidad, coherencia con el brief, accesibilidad, idiomas y uso, y entrega— con informe y página de textos en 34 idiomas. `lanzamiento-estricto` se detiene si algo bloquea; corre en GitHub Actions. Método en `docs/qa.md`.
+- `BRIEF` en `proyecto.py`: las medidas del brief que se comprueban.
+- `scripts/pulir.py`: con `SEPARADAS`, corrige solo los defectos de los estilos calculados y quita los nodos que sobran en todos. Las hojas no se tocan.
+- Uniones: si el motor de curvas devuelve un dibujo roto, se detecta por área y se repite con otro. fontmake ya no une contornos.
+- `scripts/revision_ia.py` y su acción: DeepSeek comenta el código de cada PR si el repositorio tiene el secreto `DEEPSEEK_API_KEY`.
+
+## 2026-12-27 — Idiomas por etapas
+
+- `IDIOMAS` acepta una cadena con los caracteres que entran, además de `True`. Así se amplía el juego poco a poco y cada letra se revisa en todos los estilos. Ver `docs/idiomas.md`.
+
 ## 2026-12-27 — Familias de más pesos y página de muestra
 
 - `ESTILOS`: con `SEPARADAS`, `desde` dice de qué estilo sale cada uno; con dos, interpola o prolonga nodo a nodo (contornos, lados y kerning). `cifras`: avance tabular por estilo. Ver `docs/familia.md`.

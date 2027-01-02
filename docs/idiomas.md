@@ -4,6 +4,15 @@ Con `IDIOMAS = True` en `proyecto.py` y un `proyecto/idiomas.py`, `mise run publ
 fuente las letras y marcas del resto de los idiomas de alfabeto latino: africanos, vietnamita, pinyin,
 lenguas de América, sámi, azerí, transliteración del árabe y del sánscrito… Sin la opción nada cambia.
 
+## Por etapas
+
+Cada letra nueva se multiplica por todos los estilos, y hay que revisarla en todos. Por eso `IDIOMAS`
+también acepta una cadena con los caracteres que entran:
+
+1. **Lo que no pide dibujo:** letras con acento cuyas piezas ya existen (ō, ũ, ẽ, ŭ…).
+2. **Un idioma a la vez:** sus letras base y marcas, revisadas en `hojas/idiomas/` antes de pasar al siguiente.
+3. `IDIOMAS = True`: todo.
+
 ## De dónde sale cada cosa
 
 | Qué | Quién lo hace |

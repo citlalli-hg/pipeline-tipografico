@@ -101,10 +101,15 @@ SEPARADAS = False
 # Itálicas (italica.py, docs/italica.md): {"angulo": 10, "ancho": .95}. None = no tiene. Pide SEPARADAS.
 ITALICA = None
 # Letras y marcas para todos los idiomas latinos (idiomas.py, docs/idiomas.md). Pide SEPARADAS y proyecto/idiomas.py.
+# True = todos; una cadena con caracteres = solo esos, para ampliar por etapas.
 IDIOMAS = False
+# Medidas del brief que comprueba `mise run lanzamiento` (19_qa.py, docs/qa.md)
+BRIEF = []
 
 # Versalitas (versalitas.py, docs/versalitas.md): {"alto": 565, "ancho": 1.08, "lados": .95}. None = no tiene.
 VERSALITAS = None
+# Glifos clave (scripts/claves.py): {clave: "letras que la siguen"}, solo lo que cambia
+CLAVES = {}
 
 # Publicación (16_publicar.py, docs/publicar.md). Vacío = no se escribe en la fuente.
 METRICAS_LINEA = None       # (ascendente, descendente negativo) de typo y hhea; None = ASCENT y -DESCENT

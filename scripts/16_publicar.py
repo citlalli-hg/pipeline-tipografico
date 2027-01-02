@@ -214,6 +214,9 @@ def maestros(solo=None, crudos=False):
             entre, sa = bases[de[0]], F.medida_n(bases[de[0]][0]["n"])[0]
             t = (s1 - s0) / (s0 - sa)
             nuevo.update(prolongar(entre[0], g, t, ancho))
+            if t > 0 and C.SEPARADAS:
+                import claves
+                claves.equilibrar(nuevo, g0, s_dib, s1)
         propias_m = F.hojas_de(m)
         if C.SEPARADAS and not propias_m:              # una fuente sin dibujar
             retocar(nuevo, g, s0, s1)
@@ -429,6 +432,9 @@ def _ufo(estilo, wght, g, adv, uni):
 
     dibujar(".notdef", [[("moveTo", ((60, 0),)), ("lineTo", ((440, 0),)), ("lineTo", ((440, 700),)), ("lineTo", ((60, 700),)), ("closePath", ())],
                         [("moveTo", ((110, 50),)), ("lineTo", ((110, 650),)), ("lineTo", ((390, 650),)), ("lineTo", ((390, 50),)), ("closePath", ())]], 500)
+    if C.SEPARADAS:
+        import pulir
+        g = {n: pulir.limpiar(sys.modules[__name__], cs) for n, cs in g.items()}
     for n in g:
         dibujar(n, g[n], adv[n], [uni[n]] + DOBLES.get(n, []) if n in uni else None)
     if "uni00A0" not in u and "space" in u:
@@ -723,11 +729,72 @@ def _kern(u, estilo=""):
 
     fea = re.sub(r"@(\w+) = \[([^\]]*)\];", completar, fea)
     fea = "\n".join(ln for ln in fea.splitlines() if not ln.startswith("languagesystem"))
-    extra_it = (C.ITALICA or {}).get("kern", {}) if "Italic" in estilo else {}      # la f con cola choca donde la recta no
+    extra_it = dict((C.ITALICA or {}).get("kern", {})) if "Italic" in estilo else {}      # la f con cola choca donde la recta no
     ls = [f"  pos {x} {y} {v};" for (x, y), v in extra_it.items() if x in u and y in u]
     if ls:
         fea = "feature kern {\n" + "\n".join(ls) + "\n} kern;\n\n" + fea
     return fea + "\n\n" + V.kern(fea, u) if C.VERSALITAS else fea
+
+
+def _corregidas(estilo):
+    """¿Hay algo corregido a mano en las hojas de ese estilo?"""
+    man = F.K._manifiesto(F.HOJAS_FAMILIA / estilo)
+    return bool(man) and any(h == PROPIA for f in man["familias"].values() for h in f.values())
+
+
+def _fundir(u):
+    """Funde solo los glifos cuyas piezas se enciman (ogonek, cedilla, barras). fontmake ya no une contornos: al
+    repetir la unión dejaba astillas de una unidad."""
+    import pulir
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    for gl in u:
+        pen = DecomposingRecordingPen(u)
+        gl.draw(pen)
+        cs = H.contours_of(pen.value)
+        f = pulir.forma(cs) if cs else (0, 0, 0)
+        if not cs or gl.components and f[0] + f[1] == len(cs) and not f[2]:
+            continue
+        cs = pulir.limpiar(sys.modules[__name__], cs)
+        gl.clearContours()
+        gl.clearComponents()
+        pen = gl.getPen()
+        for c in cs:
+            for op, a in c:
+                getattr(pen, op)(*[(int(round(x)), int(round(y))) for x, y in a])
+    return u
+
+
+def estilos_finales(e=None, ms=None, uni=None, avisos=()):
+    """({estilo: propuesta}, {estilo: con las hojas clave aplicadas}, unicodes, notas de cada clave), con itálicas y
+    sin inclinar. Cada itálica sale de su recta ya corregida."""
+    import claves
+    import pulir
+    if ms is None:
+        e, ms, uni, avisos = maestros()
+    yo, base, final, notas, informe = sys.modules[__name__], {}, {}, {}, {}
+    recta = ms[C.ESTILO_DIBUJO]
+    inclinada = IT.maestro(yo, C.ESTILO_DIBUJO, *recta, uni) if C.ITALICA else None
+    for m in ms:
+        asta, propias = F.medida_n(ms[m][0]["n"])[0], F.hojas_de(m) if m != C.ESTILO_DIBUJO else ms[m][0]
+        g, adv = ms[m]
+        if m != C.ESTILO_DIBUJO:
+            g, adv, informe[m] = pulir.pulir(yo, g, adv, *recta, asta, propias)
+        base[m] = g, adv
+        g, adv, notas[m] = claves.aplicar(yo, m, g, adv, uni, propias)
+        final[m] = g, adv
+        if C.ITALICA:
+            it = IT.nombre(m)
+            propias = F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ()
+            gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, g, adv, uni), *inclinada, F.medida_n(g["n"])[0], propias)
+            base[it] = gi, ai
+            gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias)
+            final[it] = gi, ai
+    for a in avisos:
+        print("AVISO:", a)
+    for m, x in informe.items():
+        if x:
+            print(f"pulido {m}: " + " · ".join(f"{n} ({q})" for n, q in sorted(x.items())))
+    return base, final, uni, notas
 
 
 def fuentes():
@@ -739,18 +806,21 @@ def fuentes():
     slug = C.FAMILY.replace(" ", "")
     if C.SEPARADAS:
         rutas, yo = [], sys.modules[__name__]
-        for m in ms:
-            u = _ufo(m, e[m]["wght"], *ID.anadir(yo, m, *ms[m], uni))
+        import claves
+        base, final, uni, claves_ = estilos_finales(e, ms, uni, avisos)
+        claves.hojas(base, uni, base[C.ESTILO_DIBUJO][0])      # lo corregido se conserva
+        claves.lamina(final)
+        for m, (g, adv) in final.items():
+            recto = m.replace("Italic", "").strip() or C.ESTILO_DIBUJO
+            gi, ai, ui = ID.anadir(yo, m, g, adv, uni)
+            u = _ufo(m, e[recto]["wght"], gi, ai, ui)
+            if "Italic" in m:
+                u = IT.inclinar_ufo(u, ui)
             rutas.append(DEST / f"{slug}-{m.replace(' ', '')}.ufo")
-            u.save(rutas[-1], overwrite=True)
-            if C.ITALICA:
-                it = IT.nombre(m)
-                gi, ai, ui = ID.anadir(yo, it, *IT.maestro(yo, m, *ms[m], uni), uni)
-                u = IT.inclinar_ufo(_ufo(it, e[m]["wght"], gi, ai, ui), ui)
-                rutas.append(DEST / f"{slug}-{it.replace(' ', '')}.ufo")
-                u.save(rutas[-1], overwrite=True)
-        for a in avisos:
-            print("AVISO:", a)
+            _fundir(u).save(rutas[-1], overwrite=True)
+        for m, x in claves_.items():
+            for n, t in x.items():
+                print(f"clave {m} · {n}: {t}")
         return rutas
     ds = DesignSpaceDocument()
     orden = sorted(ms, key=lambda m: e[m]["wght"])
@@ -894,7 +964,7 @@ def separadas():
     with tempfile.TemporaryDirectory() as tmp:
         for ext in ("ttf", "otf"):
             for u in ufos:
-                subprocess.run([sys.executable, "-m", "fontmake", "-u", str(u), "--verbose", "ERROR", "--overlaps-backend", "pathops", "-o", ext,
+                subprocess.run([sys.executable, "-m", "fontmake", "-u", str(u), "--verbose", "ERROR", "--keep-overlaps", "-o", ext,
                                 "--output-dir", str(dirs[ext])], check=True, cwd=tmp)
     ttfs = sorted(dirs["ttf"].glob("*.ttf"))
     if C.AUTOHINT:

@@ -106,3 +106,5 @@ Con `SEPARADAS = True`, cada estilo de `ESTILOS` es una fuente y puede decir de 
 
 `cifras` cambia el avance tabular de ese peso. Un estilo con hojas en `hojas/familia/<Estilo>/` manda sobre
 todo lo anterior: basta dibujar ahí las letras que no convenzan. Los pesos extremos son los que más lo piden.
+
+Sin hojas completas, cada estilo se revisa con 16 glifos clave que arrastran a los demás: [claves.md](claves.md).
