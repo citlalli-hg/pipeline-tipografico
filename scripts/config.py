@@ -114,6 +114,8 @@ BRIEF = []
 VERSALITAS = None
 # Glifos clave (scripts/claves.py): {clave: "letras que la siguen"}, solo lo que cambia
 CLAVES = {}
+# True = la regla va sobre la corrección a mano: un trazo que salga del margen (grueso 6 %, fino 15 %) vuelve a su medida
+REGLA_CLAVES = False
 
 # Publicación (16_publicar.py, docs/publicar.md). Vacío = no se escribe en la fuente.
 METRICAS_LINEA = None       # (ascendente, descendente negativo) de typo y hhea; None = ASCENT y -DESCENT

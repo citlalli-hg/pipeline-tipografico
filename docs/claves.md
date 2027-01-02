@@ -29,7 +29,7 @@ La g y la s se corrigen solas. Las versalitas siguen a su mayúscula, y los acen
 
 ## Cómo se corrige
 
-1. **File › Open** en Affinity sobre la hoja. Abajo de cada glifo, en rojo, dice cuánto miden su trazo grueso y su fino; si se apartan de lo que toca en ese peso, dice también cuánto toca. Es una guía, no una orden.
+1. **File › Open** en Affinity sobre la hoja. Abajo de cada glifo, en rojo, dice cuánto miden su trazo grueso y su fino; si se apartan de lo que toca en ese peso, dice también cuánto toca. Es una guía, salvo con `REGLA_CLAVES` (abajo).
 2. Corrige la forma. Aquí se pueden agregar o quitar nodos. No muevas los cuadros negros de las esquinas.
 3. **File › Export › SVG** sobre el mismo archivo.
 4. `mise run publicar`. Dice qué arrastró cada clave: `clave Black · v: grueso +2%, fino +30%, ancho +0% → w x y k z`.
@@ -37,6 +37,8 @@ La g y la s se corrigen solas. Las versalitas siguen a su mayúscula, y los acen
 **Orden:** primero la recta y después su itálica. La itálica sale de la recta ya corregida, así que muchas correcciones le llegan solas.
 
 De cada corrección se miden tres cosas —trazo grueso, trazo fino y ancho— y eso es lo que pasa al grupo. Un detalle de forma (un remate, una gota) se queda en su letra. Si en una letra el cambio cerrara un hueco, esa letra no cambia.
+
+**La regla va sobre la corrección** (`REGLA_CLAVES = True` en `proyecto.py`): si un trazo se aleja de lo que toca en ese peso más de 6 % en el grueso o 15 % en el fino, y queda más de 2 unidades peor que en la propuesta, vuelve a la medida de la propuesta. La forma se conserva. Vale también para las letras arrastradas; no para las compuestas (Æ, œ, þ, &…), donde los trazos se miden entre sí. El informe lo dice: `a la regla: fino 89 → 72`.
 
 Lo corregido no se vuelve a generar. Para regresar un glifo a la propuesta: `mise run claves-soltar Black v H`. Para ver qué hay corregido: `mise run claves-estado`.
 
