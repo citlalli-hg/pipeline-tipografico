@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — QA del gris: sobresalto de proyecto.py
+
+- Los glifos corregidos en una ronda a mano propagada después de la última pasada automática ya no reciben automáticas, salvo los nodos en los extremos. Lo que les quede va como nota a la hoja a mano. En Apus, la pasada siguiente habría engrosado 25 unidades el asta de la R de la Bold y 17 la de la k, que Citlalli adelgazó para quitar sus manchas.
+- Si `proyecto.py` fija `OVERSHOOT` u `OVERSHOOT_MAY`, la QA del gris usa ese valor para las redondas y mide también la o y la O contra él. Antes tomaba siempre el de la o, así que un retoque a mano en la o arrastraba a las demás redondas: en la Bold de Apus, la o quedó con 6 y la prueba quería bajar a, c, e, g, m, n, p y s a 6. Si no están definidos, se mide en la o y la O, como antes.
+
 ## 2027-01-01 — Retoques finos en las rondas de corrección
 
 - `CORRECCION_AREA_MIN` (opcional, `None` por defecto): `propagar` también copia un glifo cuyos nodos se movieron 3 unidades o menos, si el área que difiere de su hoja de origen pasa ese valor. Con la opción apagada nada cambia. Se midió en Apus (hojas en pt): el ruido de exportar de Affinity da unos 50 u² (R sin tocar) y un retoque fino da de 1 200 a 2 800 u² (n, c, d, h, B).
