@@ -2,6 +2,13 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-02 — Sans y familias con nombre de dos palabras
+
+- `CLASE` en `proyecto.py` (`"serif"` por defecto, o `"sans"`): elige con qué familias publicadas se comparan `familia-medir`, `micro` y `gris`. Nuevas referencias `referencias_micro_sans.json`: nueve sans humanistas de texto con licencia OFL. En PANOSE, una sans se declara sin remates.
+- Familias con espacio en el nombre (p. ej. «Apus Sans»): el nombre PostScript y los archivos van sin espacio (`ApusSans-Regular.otf`) y el slug con guion (`sources/apus-sans.sfd`). Antes salían con espacio, que no es válido en PostScript.
+- Plantilla de proyecto: trae de Apus las reglas de trabajo (el SVG es la única fuente, commits «A mano:», fuentes finales en git) y fija `OVERSHOOT`.
+- Sin efecto en las fuentes existentes: son serif o no definen `CLASE`, y su nombre no lleva espacio.
+
 ## 2027-01-01 — Letra más abierta por peso
 
 - `aire` en `ESTILOS` (opcional, con `SEPARADAS`): unidades que se suman a cada lado de las letras de un peso y de su itálica, sin tocar el dibujo ni el kerning. Las cifras conservan su avance. Sin `aire`, nada cambia.

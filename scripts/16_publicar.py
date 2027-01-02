@@ -878,6 +878,8 @@ def _declarar(f):
     o.setUnicodeRanges({b for b in bits if b not in ALFABETOS or sum(x in c for x in ALFABETOS[b][0]) >= ALFABETOS[b][1]})
     if not any(vars(o.panose).values()):
         o.panose.bFamilyType = 2                                                    # texto latino
+        if C.CLASE == "sans":
+            o.panose.bSerifStyle = 11                                               # sin remates
         o.panose.bWeight = max(2, min(11, round(o.usWeightClass / 100) + 1))        # 400 -> 5, 700 -> 8
         o.panose.bLetterForm = 9 if f["head"].macStyle & 2 else 2                   # inclinada o recta
 

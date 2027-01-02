@@ -38,7 +38,7 @@ def main():
             g.round()
             g.correctDirection()
     font.familyname = C.FAMILY
-    font.fontname = f"{C.FAMILY}-{C.STYLE}"
+    font.fontname = f"{C.PS_FAMILY}-{C.STYLE}"
     font.fullname = f"{C.FAMILY} {C.STYLE}"
     font.version = C.VERSION
     font.save(str(C.SFD))

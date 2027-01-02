@@ -666,7 +666,7 @@ def main():
         aplicadas, no, cambios = _aplicar_estilo(K, f, hs, simular)
         excluidas = [h for h in hs if h["ops"] and excluido(f.nombre, h)]
         # medir otra vez con las automáticas puestas: lo que queda a mano ya cuenta con ellas
-        despues = fuente_con_cambios(f, cambios, DEST / "tmp" / f"{C.FAMILY}-{f.nombre}.otf")
+        despues = fuente_con_cambios(f, cambios, DEST / "tmp" / f"{C.PS_FAMILY}-{f.nombre}.otf")
         _, _, hs2 = _medir_fuente(QA.Fuente(despues))
         a_mano = [h for h in hs2 if not h["ops"]]
         # lo que no se aplicó va a la hoja a mano, salvo lo que choca con un retoque suyo: eso solo va al informe

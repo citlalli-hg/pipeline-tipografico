@@ -55,7 +55,7 @@ def main():
     if hasattr(font, "os2_version"):
         font.os2_version = max(font.os2_version, 4)   # versión 4: incluye altura de x y de mayúsculas
     OUT.mkdir(exist_ok=True)
-    base = OUT / f"{C.FAMILY}-{C.STYLE}"
+    base = OUT / f"{C.PS_FAMILY}-{C.STYLE}"
     otf, ttf = base.with_suffix(".otf"), base.with_suffix(".ttf")
     font.generate(str(otf), flags=("opentype", "round"))
     font.generate(str(ttf), flags=("opentype", "round"))

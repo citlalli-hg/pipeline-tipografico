@@ -12,7 +12,7 @@ import config as C  # noqa: E402
 
 
 def main():
-    ttf = C.FONTS / f"{C.FAMILY}-{C.STYLE}.ttf"
+    ttf = C.FONTS / f"{C.PS_FAMILY}-{C.STYLE}.ttf"
     if not ttf.exists():
         sys.exit(f"no existe {C.rel(ttf)}; corre primero `mise run build`")
     exe = shutil.which("fontbakery")

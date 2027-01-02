@@ -10,6 +10,7 @@ FAMILY = "{{FAMILIA}}"
 STYLE = "Regular"
 VERSION = "0.001"
 DESIGNER = "Citlalli HG"
+CLASE = "serif"             # "serif" o "sans": con qué familias publicadas se comparan peso, gris y espaciado
 
 # --- Métricas verticales (unidades de fuente, UPM 1000) -------------------------------
 X_HEIGHT = 500
@@ -41,6 +42,7 @@ LIMPIAR_QUIEBRES = False    # además, alisar quiebres accidentales (< 8°)
 # Mayúsculas y cifras planas en la altura de mayúsculas y redondas con sobresalto
 ESTABILIZAR_MAYUSCULAS = False
 OVERSHOOT_MAY = 10
+OVERSHOOT = 10              # sobresalto de las redondas de caja baja; fija la guía de las hojas
 # Potrace para glifos escaneados (ver pipeline/docs/vectorizacion.md)
 # POTRACE = {"alphamax": 1.0, "opttolerance": 0.2, "turdsize": 10}
 

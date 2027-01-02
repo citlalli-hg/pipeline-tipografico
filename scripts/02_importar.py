@@ -32,7 +32,7 @@ SVG_DIR = C.ROOT / "glyphs-svg"
 def new_font():
     f = fontforge.font()
     f.familyname = C.FAMILY
-    f.fontname = f"{C.FAMILY}-{C.STYLE}"
+    f.fontname = f"{C.PS_FAMILY}-{C.STYLE}"
     f.fullname = f"{C.FAMILY} {C.STYLE}"
     f.weight = C.STYLE
     f.version = C.VERSION

@@ -2,7 +2,7 @@
 
     python pipeline/scripts/17_microtipografia.py medir [--estricto]
         → proofs/microtipografia/informe.md y datos.json: gris, espacios, justificación y pantalla,
-          comparados con familias serif de texto publicadas. --estricto termina con error si algo FALLA.
+          comparados con familias de texto publicadas de la misma clase (CLASE: serif o sans). --estricto termina con error si algo FALLA.
     python pipeline/scripts/17_microtipografia.py espaciado
         → proofs/microtipografia/espaciado.md: cuánto mover cada lado de las minúsculas para emparejar
           los blancos, listo para copiar en proyecto.py (AJUSTE_LADOS). No cambia nada por sí solo.
@@ -25,7 +25,8 @@ import config as C  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 TEXTOS = AQUI.parent / "textos"
-REFERENCIAS = AQUI / "referencias_micro.json"
+# Familias publicadas con las que se compara: las de la clase del proyecto (CLASE en proyecto.py)
+REFERENCIAS = AQUI / ("referencias_micro.json" if C.CLASE == "serif" else f"referencias_micro_{C.CLASE}.json")
 DEST = C.PROOFS / "microtipografia"
 U = C.MICRO
 OK, REV, MAL = "OK", "REVISAR", "FALLA"
@@ -177,7 +178,7 @@ def familia(res):
 def medir(estricto=False):
     res = [medir_estilo(*e) for e in estilos()]
     DEST.mkdir(parents=True, exist_ok=True)
-    t = [f"# {C.FAMILY} · microtipografía", "", f"Versión {C.VERSION}. Rango: el de nueve familias serif de texto publicadas, en el peso más cercano, "
+    t = [f"# {C.FAMILY} · microtipografía", "", f"Versión {C.VERSION}. Rango: el de nueve familias {C.CLASE} de texto publicadas, en el peso más cercano, "
          "o el límite de la bibliografía. Método: `pipeline/docs/microtipografia.md`.", "",
          "| Prueba | " + " | ".join(r["nombre"] for r in res) + " |", "| --- |" + " --- |" * len(res)]
     for i, (n, *_) in enumerate(res[0]["filas"]):
@@ -423,6 +424,7 @@ def muestra():
 
 def referencias(carpeta):
     import re
+    from datetime import date
     import micro as M
     t = texto("es")
     letras, pares = M.frecuencias(t + texto("en"))
@@ -436,7 +438,7 @@ def referencias(carpeta):
             m["bloque_" + i] = componer_bloques(f, i, (U["medida_base"],))[0]["fuera"]
         out.setdefault(w, {})[fam] = json.loads(json.dumps(m, default=float), parse_float=lambda v: round(float(v), 4))
         print(w, fam)
-    REFERENCIAS.write_text(json.dumps({"origen": "Fontsource (familias con licencia OFL), diciembre de 2026", "pesos": out},
+    REFERENCIAS.write_text(json.dumps({"origen": f"Fontsource (familias {C.CLASE} con licencia OFL), {date.today():%Y-%m}", "pesos": out},
                                       ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 

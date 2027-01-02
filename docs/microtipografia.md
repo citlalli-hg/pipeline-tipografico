@@ -43,7 +43,11 @@ El 0,25 pt del filete es una regla de taller, no un dato de estudio: confírmalo
 
 ## Con qué se compara
 
-Crimson Pro, EB Garamond, Libre Baskerville, Literata, Lora, Merriweather, Newsreader, PT Serif y Source Serif 4, en 400, 500 y 700, medidas en diciembre de 2026 (`scripts/referencias_micro.json`). Son **serif de texto**: salir de su rango no es un error, es una pregunta. Para una sans o una display hay que medir otras familias:
+Crimson Pro, EB Garamond, Libre Baskerville, Literata, Lora, Merriweather, Newsreader, PT Serif y Source Serif 4, en 400, 500 y 700, medidas en diciembre de 2026 (`scripts/referencias_micro.json`). Son **serif de texto**: salir de su rango no es un error, es una pregunta.
+
+Con `CLASE = "sans"` en `proyecto.py` la comparación, también la de la QA del gris, usa nueve **sans humanistas de texto**: Alegreya Sans, Cabin, Fira Sans, Hind, Lato, Noto Sans, Open Sans, PT Sans y Source Sans 3, medidas en enero de 2027 (`scripts/referencias_micro_sans.json`).
+
+Para una display, o para volver a medir las de la clase del proyecto:
 
 ```
 python pipeline/scripts/17_microtipografia.py referencias CARPETA
