@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-02 — Correcciones recogidas en el dibujo por peso
+
+- `16_publicar.py recoger <estilos>`: anota en `proyecto/recogidas.json` las correcciones a mano que ya se llevaron a `proyecto/pesos.py`. Sirve cuando las hojas de dos maestros quedan con distinto número de nodos y no se puede interpolar entre ellas. Ver `docs/familia.md`.
+- Solo afecta a proyectos con `proyecto/pesos.py`.
+
 ## 2027-01-02 — Un dibujo por peso
 
 - `proyecto/pesos.py` (opcional): cada peso puede salir de su propio dibujo paramétrico y no de engrosar el de otro. Lo corregido a mano en las hojas manda y llega a los demás pesos como siempre. Ver `docs/familia.md`.

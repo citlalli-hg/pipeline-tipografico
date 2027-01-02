@@ -140,4 +140,5 @@ def dibujo(estilo, datos):      # datos: lo que ESTILOS dice de ese estilo
 
 - Sirve para todos los glifos o solo para algunos; los que falten siguen el camino de siempre.
 - **Lo corregido a mano manda.** Las hojas de un maestro se comparan con su propuesta, por área. Un glifo corregido en el estilo dibujado, o en el maestro del que sale un peso, deja de tomarse de `pesos.py` en los pesos que dependen de él: se interpola o se engrosa desde tu corrección. Sus versalitas también.
+- **Recoger una corrección.** Cuando lo corregido se lleva también a `pesos.py`, `python pipeline/scripts/16_publicar.py recoger Regular Bold` lo anota en `proyecto/recogidas.json`. Desde ahí los demás pesos salen del dibujo, con la corrección dentro, aunque las dos hojas tengan distinto número de nodos. La hoja sigue mandando en su propio peso, y si se vuelve a corregir, vuelve a mandar en todos.
 - Sin el archivo, nada cambia.
