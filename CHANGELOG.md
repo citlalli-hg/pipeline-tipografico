@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — Hojas en puntos
+
+- `11_hojas.py` (`escribir_hoja`) escribe las hojas con `width`/`height` en **pt** (antes en px): Affinity las abre en puntos y **1 unidad de fuente = 1 pt**, así que las medidas que se leen en Affinity (asta, filete, anchos) son las del maestro (UPM 1000). Vale para las hojas semilla, de corrección y de glifos clave; las de familia, idiomas y versalitas ya se pasaban a pt al escribirse. La importación no cambia: las marcas de registro calibran la escala, sean px o pt. Viene de la rama `hojas/unidades-en-puntos` (14-12-2026), que no se había fusionado.
+
 ## 2026-12-27 — Hojas de glifos clave
 
 - `scripts/claves.py`: con `SEPARADAS`, `publicar` crea `hojas/claves/<Estilo>/` con 16 glifos para revisar a mano. Cada corrección pasa a las letras de su grupo (grueso, fino y ancho). Tareas `claves`, `claves-estado` y `claves-soltar`; `CLAVES` cambia los grupos. Método en `docs/claves.md`.
