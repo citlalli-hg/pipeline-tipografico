@@ -51,6 +51,7 @@ ESPACIADO = {}
 # --- Familia (opcional, ver pipeline/docs/familia.md) -----------------------------------------
 # asta = grosor del asta de la n; ESTILO_DIBUJO = el estilo que está dibujado.
 # ESTILOS = {"Regular": {"wght": 400, "asta": 88}, "Bold": {"wght": 700, "asta": 144, "ancho": 1.07}}
+#   "aire": 5 abre la letra de un peso 5 unidades por lado (con SEPARADAS; docs/familia.md)
 # ESTILO_DIBUJO = "Regular"
 
 # --- Fuentes separadas e itálicas (opcional, ver pipeline/docs/italica.md) -------------------------

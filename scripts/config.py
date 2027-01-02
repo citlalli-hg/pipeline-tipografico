@@ -88,7 +88,8 @@ ESPACIADO = {}
 
 # Familia (15_familia.py, docs/familia.md). Vacío = un solo estilo, no cambia nada.
 # ESTILOS: {"Regular": {"wght": 400, "asta": 88}, …}; asta = grosor del asta de la n.
-# "ancho" (opcional) ensancha el maestro sin engordarlo. ESTILO_DIBUJO: el que está dibujado.
+# "ancho" (opcional) ensancha el maestro sin engordarlo; "aire" (con SEPARADAS) abre la letra, en unidades por lado.
+# ESTILO_DIBUJO: el que está dibujado.
 ESTILOS = {}
 ESTILO_DIBUJO = None
 FILETE_MIN = 30             # al aligerar, ningún filete baja de aquí
