@@ -792,14 +792,14 @@ def estilos_finales(e=None, ms=None, uni=None, avisos=()):
         if m != C.ESTILO_DIBUJO:
             g, adv, informe[m] = pulir.pulir(yo, g, adv, *recta, asta, propias)
         base[m] = g, adv
-        g, adv, notas[m] = claves.aplicar(yo, m, g, adv, uni, propias)
+        g, adv, notas[m] = claves.aplicar(yo, m, g, adv, uni, propias, recta[0])
         final[m] = g, adv
         if C.ITALICA:
             it = IT.nombre(m)
             propias = F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ()
             gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, g, adv, uni), *inclinada, F.medida_n(g["n"])[0], propias)
             base[it] = gi, ai
-            gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias)
+            gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias, recta[0])
             final[it] = gi, ai
         aire = (e or C.ESTILOS)[m].get("aire", 0)
         if aire:                                       # al final y parejo: la itálica estrecha algunos lados
