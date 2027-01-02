@@ -278,16 +278,21 @@ def revisar(m, gm):
         out.append({"glifo": ch, "criterio": crit, "clave": f"{ch}:{crit}" + (f"-{sub}" if sub else ""),
                     "texto": texto, "ops": ops or None, "nota": f"{crit}: {texto}", "sugerencia": sugerencia})
 
-    so = {"min": (m["o"]["arriba"], m["o"]["abajo"]) if "o" in m else ((C.OVERSHOOT or 10),) * 2,
-          "may": (m["O"]["arriba"], m["O"]["abajo"]) if "O" in m else (C.OVERSHOOT_MAY,) * 2}
+    # sobresalto de las redondas: el de proyecto.py si lo fija; si no, el que tienen la o y la O
+    so = {"min": (C.OVERSHOOT,) * 2 if C.OVERSHOOT is not None else
+          ((m["o"]["arriba"], m["o"]["abajo"]) if "o" in m else (10, 10)),
+          "may": (C.OVERSHOOT_MAY,) * 2 if C.OVERSHOOT_MAY is not None else
+          ((m["O"]["arriba"], m["O"]["abajo"]) if "O" in m else (10, 10))}
+    fijo = {"min": C.OVERSHOOT is not None, "may": C.OVERSHOOT_MAY is not None}
     # 1. alturas: se estira la zona de arriba (o de abajo) de los contornos que llegan a ella
     for ch, x in m.items():
-        ref = so["may" if ch in MAY or ch in CIF else "min"]
+        caja_ = "may" if ch in MAY or ch in CIF else "min"
+        ref = so[caja_]
         for lado, forma, i in (("arriba", ARRIBA.get(ch), 0), ("abajo", ABAJO.get(ch), 1)):
             d = round(x[lado])
             if forma == "p" and abs(d) > UMBRAL["plana"]:
                 meta, txt = 0, f"{lado}: {'sobresale' if d > 0 else 'no llega'} {abs(d)} (forma plana: en la línea)"
-            elif forma == "r" and abs(d - ref[i]) > UMBRAL["redonda"] and ch not in "oO" and not x["plano_" + lado]:
+            elif forma == "r" and abs(d - ref[i]) > UMBRAL["redonda"] and (fijo[caja_] or ch not in "oO") and not x["plano_" + lado]:
                 meta, txt = round(ref[i]), f"{lado}: sobresalto {d} (redondas: {round(ref[i])})"
             elif forma == "v" and d < ref[i] - 1:
                 meta, txt = round(ref[i]) + 2, f"{lado}: punta con sobresalto {d}, menos que las redondas ({round(ref[i])})"
@@ -446,6 +451,22 @@ def huella(f):
     return hashlib.sha256(f.t.getTableData("CFF ")).hexdigest()[:16]
 
 
+def retocados_a_mano(est):
+    """Glifos que ella corrigió a mano en una ronda propagada desde la última pasada automática de este estilo:
+    la prueba no los vuelve a tocar (salvo nodos en los extremos) y lo que les quede va a la hoja a mano."""
+    desde = _registro().get(est, {}).get("fecha")
+    if not desde:
+        return set()
+    maestro = None if est == (C.ESTILO_DIBUJO or est) else est
+    out = set()
+    for man in sorted((C.ROOT / "correcciones").glob("*/manifiesto.json")):
+        d = json.loads(man.read_text(encoding="utf-8"))
+        ap = d.get("aplicada") or {}
+        if d.get("maestro") == maestro and ap.get("fecha", "") >= desde and d.get("creada", "")[:10] >= desde:
+            out.update(ap.get("glifos", []))
+    return out
+
+
 def _registro():
     return json.loads(REGISTRO.read_text(encoding="utf-8")) if REGISTRO.exists() else {}
 
@@ -526,6 +547,7 @@ def _aplicar_estilo(K, f, hs, simular):
     est = f.nombre
     maestro = None if est == (C.ESTILO_DIBUJO or est) else est
     org = K.origenes(maestro)
+    mano = retocados_a_mano(est)
     aplicadas, no, cambios = [], [], {}
     for ch in dict.fromkeys(h["glifo"] for h in hs if h["ops"]):
         mias = [h for h in hs if h["glifo"] == ch and h["ops"]]
@@ -533,6 +555,11 @@ def _aplicar_estilo(K, f, hs, simular):
         if not mias:
             continue
         g = f.cmap[ord(ch)]
+        if g in mano:
+            no += [(h, "retocado a mano después de la última pasada: no se toca") for h in mias if h["criterio"] != "extremos"]
+            mias = [h for h in mias if h["criterio"] == "extremos"]
+            if not mias:
+                continue
         ops = [op for h in mias for op in h["ops"]]
         if g not in org:
             no += [(h, "no encontré su hoja") for h in mias]
@@ -642,7 +669,8 @@ def main():
         despues = fuente_con_cambios(f, cambios, DEST / "tmp" / f"{C.FAMILY}-{f.nombre}.otf")
         _, _, hs2 = _medir_fuente(QA.Fuente(despues))
         a_mano = [h for h in hs2 if not h["ops"]]
-        a_mano += [{**h, "criterio": h["criterio"], "nota": f"{h['nota']} (sin aplicar: {mot})"} for h, mot in no]
+        # lo que no se aplicó va a la hoja a mano, salvo lo que choca con un retoque suyo: eso solo va al informe
+        a_mano += [{**h, "nota": f"{h['nota']} (sin aplicar: {mot})"} for h, mot in no if not mot.startswith("retocado a mano")]
         muestra_png(f.nombre, f.ruta, despues, cambios, f, DEST / f"muestra-{f.nombre}.png")
         ronda = None
         if a_mano and not simular:

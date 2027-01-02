@@ -37,6 +37,8 @@ En `proofs/gris/` quedan:
 
 **A mano.** Anchos, contraformas, gris de letra, manchas en uniones y filetes de letras de un solo contorno (c, s, G): ahí un cambio automático decidiría por la diseñadora. Después de aplicar las automáticas, la prueba mide otra vez sobre una copia de la fuente con los cambios puestos. Lo que sigue fuera de rango va a la ronda abierta `correcciones/gris-<estilo>-<fecha>-a-mano/`. En su hoja (`C01-correcciones.svg`), cada glifo lleva una nota y la silueta sugerida en rojo, sin relleno: más o menos grosor para el gris, el cruce abierto para una mancha, el filete o el blanco interior corregidos en su sitio. La silueta orienta; el dibujo lo hace la diseñadora encima, y al propagar se ignora. Se termina en Affinity (File › Open y File › Export › SVG sobre el mismo archivo) y se pasa con `mise run propagar`.
 
+**Lo corregido a mano manda.** Si una ronda a mano ya se propagó después de la última pasada automática de un estilo, sus glifos no reciben automáticas. La única excepción son los nodos en los extremos, que no cambian la forma. Esas automáticas saltadas quedan solo en el informe («Sin aplicar»), no en la hoja a mano, para no pedir que se deshaga un retoque. Las recomendaciones a mano de esos glifos (gris, manchas, contraformas) sí siguen en la hoja. Así una pasada automática no deshace un retoque que se hizo a propósito, como un asta adelgazada para abrir una unión.
+
 **Decisiones de diseño.** Una propuesta que no se quiere nunca se anota en `proyecto.py` y en la bitácora:
 
 ```python
@@ -55,7 +57,7 @@ Commits: los cambios de la prueba van en un commit que empieza con «Gris:» y n
 
 Todas las medidas van en unidades de la fuente.
 
-1. **Alturas por forma.** Cada letra tiene una forma arriba y abajo: plana, redonda o punta. La tabla `ARRIBA`/`ABAJO` en el script dice cuál. Las planas van en su línea (±2). Las redondas llevan el sobresalto de la o (o de la O en mayúsculas y cifras), ±3. Las puntas, por lo menos ese sobresalto. Si una letra que suele ser redonda está dibujada plana (tinta ancha en el extremo), no se compara: es decisión de diseño. Los vértices que pueden ir en punta o planos (M, N, W) no se comparan.
+1. **Alturas por forma.** Cada letra tiene una forma arriba y abajo: plana, redonda o punta. La tabla `ARRIBA`/`ABAJO` en el script dice cuál. Las planas van en su línea (±2). Las redondas llevan el sobresalto de `proyecto.py` (`OVERSHOOT`, y `OVERSHOOT_MAY` en mayúsculas y cifras), ±3, y la o y la O también se miden contra él. Si no está definido, se toma el de la o y la O. Las puntas, por lo menos ese sobresalto. Si una letra que suele ser redonda está dibujada plana (tinta ancha en el extremo), no se compara: es decisión de diseño. Los vértices que pueden ir en punta o planos (M, N, W) no se comparan.
 2. **Anchos** dentro de grupos de formas parecidas (n h u, b d p q, c e, v y, O Q): aviso desde 3 % de la mediana del grupo.
 3. **Astas** contra el asta principal (la izquierda) de la n, o de la H: aviso desde 4 %. Se cortan a media altura de x, al 28 % de la de mayúsculas (debajo de las barras) o entre la altura de x y la ascendente.
 4. **Curvas y filetes.** La panza más gruesa, a media altura, tiene que pesar entre 3 y 15 % más que el asta. El filete más fino de arriba y de abajo se compara con el de la o (o la O): aviso desde 15 %. La g no entra, porque a media altura no siempre se corta su panza. El filete de abajo de la g, la G y la Q tampoco, porque lo cruzan su lazada, su espolón y su cola.
