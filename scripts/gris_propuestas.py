@@ -213,3 +213,84 @@ def comparacion(antes, despues, contexto, s=.09, s_grande=.32):
     filas = [np.pad(f, ((0, 0), (0, W - f.shape[1]), (0, 0)), constant_values=255) for f in filas]
     sep = np.full((6, W, 3), 225, np.uint8)
     return np.concatenate([filas[0], sep, filas[1], sep, filas[2]])
+
+
+# --- Siluetas sugeridas (recomendaciones a mano) ------------------------------------------------
+# Solo orientan: van en rojo, sin relleno, en la hoja a mano, y la diseñadora dibuja encima.
+
+def _geom(cs):
+    from shapely.geometry import Polygon
+    g = Polygon()
+    for c in cs:
+        pts = _flatten(c, 16)
+        if len(pts) >= 3:
+            g = g.symmetric_difference(Polygon(pts).buffer(0))
+    return g
+
+
+def _a_contornos(g, tol=.6):
+    out = []
+    for poly in getattr(g.simplify(tol), "geoms", [g.simplify(tol)]):
+        if poly.is_empty:
+            continue
+        for ring in [poly.exterior, *poly.interiors]:
+            pts = [(round(x, 1), round(y, 1)) for x, y in list(ring.coords)[:-1]]
+            if len(pts) >= 3:
+                out.append([("moveTo", (pts[0],))] + [("lineTo", (p,)) for p in pts[1:]] + [("closePath", ())])
+    return out
+
+
+def _limitar(v, m):
+    return max(-m, min(m, v))
+
+
+def silueta(cs, sugerencias, asta):
+    """Silueta sugerida para un glifo: aplica en orden cada sugerencia {"tipo", …} y devuelve contornos."""
+    from shapely import affinity
+    from shapely.geometry import Point, Polygon
+    g = _geom(cs)
+    for s in sugerencias:
+        t = s["tipo"]
+        if t == "tinta":                      # engrosar o adelgazar todo el trazo para mover la tinta
+            d = _limitar(s["rel"] * g.area / max(g.length, 1), .12 * asta)
+            g = g.buffer(d, join_style="round")
+        elif t == "union":                    # adelgazar los trazos alrededor del punto más negro
+            disco = Point(*s["punto"]).buffer(s["radio"])
+            g = g.difference(disco).union(g.buffer(-_limitar(.12 * asta, 15), join_style="round").intersection(disco))
+        elif t == "filete":                   # engrosar o adelgazar un filete en su sitio
+            disco = Point(*s["punto"]).buffer(s["radio"])
+            d = s["d"] / 2
+            g = g.union(g.buffer(d).intersection(disco)) if d > 0 else g.difference(disco).union(g.buffer(d).intersection(disco))
+        elif t == "contra":                   # abrir o cerrar el blanco interior sin tocar el contorno de fuera
+            polys = []
+            for p in getattr(g, "geoms", [g]):
+                huecos = []
+                for h in p.interiors:
+                    hp = Polygon(h)
+                    d = _limitar(s["rel"] * hp.area / max(hp.length, 1), .12 * asta)
+                    nuevo = hp.buffer(d)
+                    if not nuevo.is_empty:
+                        huecos.append(list(getattr(nuevo, "exterior", nuevo).coords))
+                polys.append(Polygon(p.exterior.coords, huecos))
+            from shapely.ops import unary_union
+            g = unary_union(polys)
+        elif t == "ancho":                    # llevar al ancho de su grupo, desde el centro
+            x0, _, x1, _ = g.bounds
+            g = affinity.scale(g, xfact=s["meta"] / max(x1 - x0, 1), yfact=1, origin=((x0 + x1) / 2, 0))
+    return _a_contornos(g)
+
+
+def punto_mas_negro(cs, asta, s=.2):
+    """Centro de la mancha: el máximo de la imagen del glifo desenfocada (en unidades de la fuente)."""
+    x0, y0, x1, y1 = caja(cs)
+    pad = 20
+    w, h = int((x1 - x0) * s) + 2 * pad, int((y1 - y0) * s) + 2 * pad
+    m = rasterizar(cs, s, pad - x0 * s, pad + y1 * s, w, h).astype(float)
+    sig = max(1.0, .6 * asta * s)
+    r = int(3 * sig)
+    k = np.exp(-(np.arange(-r, r + 1) ** 2) / (2 * sig * sig))
+    k /= k.sum()
+    m = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, m)
+    m = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 0, m)
+    fy, fx = np.unravel_index(np.argmax(m), m.shape)
+    return (fx - pad) / s + x0, y1 - (fy - pad) / s

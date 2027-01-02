@@ -79,7 +79,7 @@ ASTAS = {"n": ((0, -1), .5), "m": ((0, 1, -1), .5), "h": ((0, -1), .5), "u": ((0
 # La g no entra: de uno o dos pisos, a media altura no siempre se corta la panza.
 CURVAS = {"o": ("o", None), "c": ("o", 0), "e": ("o", 0), "b": ("o", -1), "d": ("o", 0), "p": ("o", -1), "q": ("o", 0),
           "O": ("O", None), "C": ("O", 0), "G": ("O", 0), "D": ("O", -1), "Q": ("O", None)}
-SIN_FILETE_ABAJO = set("gQ")          # la cola o la lazada cruzan el filete de abajo
+SIN_FILETE_ABAJO = set("gGQ")         # la lazada, el espolón de la G o la cola cruzan el filete de abajo
 BARRAS = {"H": "entre", "E": "brazo", "F": "brazo", "B": "centro"}
 
 UMBRAL = {"plana": 2, "redonda": 3, "ancho": .03, "asta": .04, "curva": (1.03, 1.15), "filete": .15,
@@ -274,9 +274,9 @@ def revisar(m, gm):
     """Lista de hallazgos: {glifo, criterio, texto, ops (automática) o None (a mano), nota}."""
     out = []
 
-    def poner(ch, crit, texto, ops=None, sub=None):
+    def poner(ch, crit, texto, ops=None, sub=None, sugerencia=None):
         out.append({"glifo": ch, "criterio": crit, "clave": f"{ch}:{crit}" + (f"-{sub}" if sub else ""),
-                    "texto": texto, "ops": ops or None, "nota": f"{crit}: {texto}"})
+                    "texto": texto, "ops": ops or None, "nota": f"{crit}: {texto}", "sugerencia": sugerencia})
 
     so = {"min": (m["o"]["arriba"], m["o"]["abajo"]) if "o" in m else ((C.OVERSHOOT or 10),) * 2,
           "may": (m["O"]["arriba"], m["O"]["abajo"]) if "O" in m else (C.OVERSHOOT_MAY,) * 2}
@@ -306,7 +306,7 @@ def revisar(m, gm):
         for c, a in v.items():
             if med and abs(a / med - 1) > UMBRAL["ancho"]:
                 poner(c, "ancho", f"ancho {round(a)} (grupo {grupo}: {round(med)}, {100 * (a / med - 1):+.0f} %) "
-                      f"→ acercar a {round(med)}, sin tocar grosores")
+                      f"→ acercar a {round(med)}, sin tocar grosores", sugerencia={"tipo": "ancho", "meta": med})
     # 3. astas: cada borde se mueve la mitad, el eje del asta queda donde está
     for caja_, ref in (("min", "n"), ("may", "H")):
         if not m.get(ref, {}).get("astas"):
@@ -367,7 +367,8 @@ def revisar(m, gm):
             # en letras de un solo contorno (c, s…) el borde interior es el exterior: solo a mano
             poner(c, "filete", f"{lado.replace('_', ' ')} {round(x[lado])} ({ref}: {round(r)}) → "
                   f"{'adelgazar' if d > 0 else 'engrosar'} {abs(d):g} desde dentro", [op] if x["contornos"] > 1 else None,
-                  "arriba" if arriba else "abajo")
+                  "arriba" if arriba else "abajo",
+                  {"tipo": "filete", "punto": [fx, fy], "radio": _r(.25 * x["alto"]), "d": -d})
     # 5. centro óptico
     href = m.get("H", {}).get("barra_centro")
     for c in BARRAS:
@@ -387,7 +388,8 @@ def revisar(m, gm):
         for c, a in v.items():
             if med and abs(a / med - 1) > UMBRAL["contra"]:
                 poner(c, "contraforma", f"contraforma {100 * (a / med - 1):+.0f} % frente a su grupo ({grupo}) → "
-                      f"{'cerrar' if a > med else 'abrir'} el blanco interior, sin mover el contorno de fuera")
+                      f"{'cerrar' if a > med else 'abrir'} el blanco interior, sin mover el contorno de fuera",
+                      sugerencia={"tipo": "contra", "rel": med / a - 1})
     # 7. gris y manchas (a mano; las automáticas de astas y curvas ya lo mueven: medir otra vez antes)
     gl, refs = gm.get("_letras", {}), gm.get("_refs", {})
     for c, v in gl.items():
@@ -398,7 +400,7 @@ def revisar(m, gm):
         if (v > max(q) or v < min(q)) and abs(v - med) > max(UMBRAL["letra"], d / 2):
             poner(c, "gris", f"{'más oscura' if v > med else 'más clara'} de lo habitual: {v:+.0f} % frente a la media "
                   f"(en las referencias: {min(q):+.0f} a {max(q):+.0f} %) → {'aligerar' if v > med else 'oscurecer'} "
-                  f"≈{abs(v - med):.0f} % de tinta")
+                  f"≈{abs(v - med):.0f} % de tinta", sugerencia={"tipo": "tinta", "rel": (med - v) / (100 + v)})
     for caja_ in (MIN, MAY):
         v = {c: gm[c] for c in caja_ if c in gm}
         if not v:
@@ -407,12 +409,13 @@ def revisar(m, gm):
         for c, x in v.items():
             d = x["tinta"] / mt - 1
             if caja_ == MAY and abs(d) > UMBRAL["tinta_may"]:
+                meta = math.copysign(UMBRAL["tinta_may"], d)
                 poner(c, "gris", f"{'más oscura' if d > 0 else 'más clara'} que la media de las mayúsculas: {100 * d:+.0f} % "
-                      "de tinta (orientativo)")
+                      "de tinta (orientativo)", sugerencia={"tipo": "tinta", "rel": (meta - d) / (1 + d)})
             p = x["pico"] / mp - 1
             if p > UMBRAL["mancha"]:
                 poner(c, "mancha", f"pico de negro {100 * p:+.0f} % sobre la media → abrir las uniones "
-                      "(trampa de tinta) o adelgazar los trazos junto al cruce")
+                      "(trampa de tinta) o adelgazar los trazos junto al cruce", sugerencia={"tipo": "union"})
     # extremos
     for c, x in m.items():
         if x.get("control_fuera", 0) > UMBRAL["extremos"]:
@@ -554,6 +557,35 @@ def _aplicar_estilo(K, f, hs, simular):
     return aplicadas, no, cambios
 
 
+def _siluetas(K, f, a_mano, cambios, maestro, m):
+    """Silueta sugerida (en coordenadas de la hoja) de cada glifo con recomendaciones a mano."""
+    try:
+        import shapely  # noqa: F401
+    except ImportError:
+        print("aviso: sin shapely no hay silueta sugerida en la hoja a mano (pip install -r pipeline/requirements-publicar.txt)")
+        return {}
+    org = K.origenes(maestro)
+    asta = ((m.get("n") or {}).get("astas") or [C.X_HEIGHT * .2])[0]
+    out = {}
+    for ch in dict.fromkeys(h["glifo"] for h in a_mano):
+        sug = [h["sugerencia"] for h in a_mano if h["glifo"] == ch and h.get("sugerencia")]
+        g = f.cmap[ord(ch)]
+        if not sug or g not in org:
+            continue
+        cs = cambios.get(g) or f.contornos(g)
+        for s in sug:
+            if s["tipo"] == "union":
+                s["punto"], s["radio"] = P.punto_mas_negro(cs, asta), 1.2 * asta
+        ruta, fam, anchos = org[g]
+        hoja = K.leer(ruta, fam, K.anchos_de(ruta, anchos)).get(g) or []
+        if not hoja:
+            continue
+        dx, dy, _ = P.ajuste(cs, hoja)
+        sil = P.trasladar(P.silueta(cs, sug, asta), dx, dy)
+        out[g] = [[[op, [list(p) for p in a]] for op, a in c] for c in sil]
+    return out
+
+
 def informe(res, fecha, simular):
     L = [f"# {C.FAMILY} · QA del gris · {fecha}", "",
          ("Simulación: no se tocó ninguna hoja. " if simular else "")
@@ -618,8 +650,9 @@ def main():
             notas = {}
             for h in a_mano:
                 notas.setdefault(f.cmap[ord(h["glifo"])], {"notas": []})["notas"].append(h["nota"])
+            siluetas = _siluetas(K, f, a_mano, cambios, maestro, m)
             ronda = K._ronda_nueva(f"gris-{f.nombre}-{fecha}-a-mano")
-            K.generar(list(notas), ronda, notas, maestro)
+            K.generar(list(notas), ronda, notas, maestro, {"siluetas": siluetas} if siluetas else None)
             ronda = C.rel(K.CORRECCIONES / ronda)
         if not simular and aplicadas:
             reg = _registro()
