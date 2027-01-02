@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — Letra más abierta por peso
+
+- `aire` en `ESTILOS` (opcional, con `SEPARADAS`): unidades que se suman a cada lado de las letras de un peso y de su itálica, sin tocar el dibujo ni el kerning. Las cifras conservan su avance. Sin `aire`, nada cambia.
+
 ## 2027-01-01 — El dibujo puede ser otro peso que la Regular
 
 - `16_publicar.py`: con `SEPARADAS`, la fuente «Italic» toma el peso y el kerning de la Regular, no los de `ESTILO_DIBUJO`. Antes, con el dibujo en Medium, salía con `wght` 500. Si el dibujo es la Regular, nada cambia.

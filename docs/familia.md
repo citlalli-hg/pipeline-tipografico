@@ -104,7 +104,8 @@ Con `SEPARADAS = True`, cada estilo de `ESTILOS` es una fuente y puede decir de 
 | `"Bold"` | Lo mismo, partiendo de otro estilo ya corregido | |
 | `("Regular", "Bold")` | Sigue el cambio entre los dos, nodo a nodo: en medio interpola (contornos, lados y kerning) y más allá lo prolonga | Medium, SemiBold y Black. Conserva lo corregido a mano |
 
-`cifras` cambia el avance tabular de ese peso. Un estilo con hojas en `hojas/familia/<Estilo>/` manda sobre
+`cifras` cambia el avance tabular de ese peso. `aire` abre la letra: suma esas unidades a cada lado de letras,
+versalitas y puntuación, en la recta y en su itálica, sin cambiar el dibujo, el kerning ni las cifras. Un estilo con hojas en `hojas/familia/<Estilo>/` manda sobre
 todo lo anterior: basta dibujar ahí las letras que no convenzan. Los pesos extremos son los que más lo piden.
 
 ### Mover el dibujo a otro peso
