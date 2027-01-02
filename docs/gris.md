@@ -1,30 +1,30 @@
 # QA del gris
 
-Una letra puede estar bien en sus líneas (base, altura de x, ascendente, descendente, mayúsculas) y aun así verse más alta, más ancha o más oscura que sus vecinas. Lo que falla entonces es una corrección óptica. Esta prueba mide esas correcciones glifo a glifo, propone cómo arreglar cada una y solo aplica lo que la diseñadora confirma en un documento de pruebas.
+Una letra puede estar bien en sus líneas (base, altura de x, ascendente, descendente, mayúsculas) y aun así verse más alta, más ancha o más oscura que sus vecinas. Lo que falla entonces es una corrección óptica. Esta prueba mide esas correcciones glifo a glifo. Aplica sola las que son geometría pequeña y deja a la diseñadora una hoja con las que piden su ojo.
 
 ```
-publicar  →  gris (mide y propone)  →  pruebas.md (la diseñadora marca [x])  →  gris-aplicar  →  publicar  →  gris
+publicar  →  gris (aplica las automáticas, deja la hoja a mano)  →  Affinity + propagar  →  publicar  →  gris
 ```
 
 ## Uso
 
 | Tarea | Qué hace |
 | --- | --- |
-| `mise run gris` | Mide el estilo dibujado (`ESTILO_DIBUJO`); con nombres, esos estilos: `mise run gris -- Regular Bold`. Escribe `proofs/gris/`. |
-| `mise run gris-aplicar` | Aplica lo marcado `[x]` en `proofs/gris/pruebas.md`. Con `-- --simular`, solo dice qué haría. |
+| `mise run gris` | Mide el estilo dibujado (`ESTILO_DIBUJO`); con nombres, esos estilos: `mise run gris -- Regular Bold`. Aplica las automáticas, crea la ronda a mano y escribe `proofs/gris/`. |
+| `mise run gris-simular` | Lo mismo sin tocar hojas ni crear rondas: informe y muestra de lo que haría. |
 
-Lee las fuentes compiladas de `fonts/`: corre antes `mise run publicar`.
+Lee las fuentes compiladas de `fonts/otf`: corre antes `mise run publicar`. Hasta que se vuelva a publicar, no aplica dos veces. Para eso guarda la huella de la compilación en `correcciones/gris-aplicadas.json`, que va en git y así vale en los dos equipos.
 
 En `proofs/gris/` quedan:
 
-- `pruebas.md`: el **documento de pruebas**. Cada hallazgo trae su propuesta y una casilla. En VS Code, la vista previa (Ctrl+Shift+V) muestra las imágenes; las casillas se marcan cambiando `[ ]` por `[x]` en el texto.
-- `img/<estilo>-<glifo>.png`: arriba, el glifo antes y después superpuestos (negro = igual, rojo = se añade, azul claro = se quita); abajo, la letra entre dos n (o dos H), antes y después.
+- `informe.md`: lo aplicado (glifo, criterio, cambio, hoja), lo que no se pudo aplicar, las decisiones de diseño y lo que queda a mano.
+- `muestra-<estilo>.png`: el mismo texto antes y después de las automáticas. Debajo, cada glifo cambiado superpuesto: negro = igual, rojo = se añadió, azul claro = se quitó.
 - `textura-<estilo>.png`: cadenas nXn, oXo, HXH, OXO y una frase, desenfocadas. Las manchas y los huecos se ven sin leer.
-- `informe.md` (tabla de hallazgos), `medidas.json` y `propuestas.json` (lo que `gris-aplicar` lee).
+- `medidas.json`.
 
-## Dos tipos de propuesta
+## Qué se aplica solo y qué queda a mano
 
-**Automática.** La prueba dibuja la corrección. Son cambios pequeños que no tocan el carácter de la letra:
+**Automáticas.** Son cambios pequeños que no tocan el carácter de la letra. Se escriben directo en la hoja de origen: `hojas/semilla/` para el estilo dibujado y `hojas/familia/<estilo>/` para los demás maestros. Se comprueba cada una al releer la hoja. Si la hoja no coincide con la fuente compilada (se dibujó después de publicar), el glifo no se toca y pasa a la hoja a mano.
 
 | Criterio | Qué mueve |
 | --- | --- |
@@ -35,13 +35,21 @@ En `proofs/gris/` quedan:
 | Barras | Sube la barra de la H y los brazos de E y F. |
 | Extremos | Añade nodos en los extremos horizontales y verticales de las curvas. La forma no cambia. |
 
-Confirmada, `gris-aplicar` crea la ronda `correcciones/gris-<estilo>-<fecha>/` con el dibujo propuesto y la propaga en el acto a su hoja de origen: `hojas/semilla/` para el estilo dibujado y `hojas/familia/<estilo>/` para los demás maestros. Es el mismo mecanismo de [correcciones.md](correcciones.md), así que si la hoja cambió después de publicar, el glifo se detiene como conflicto y no se toca.
+**A mano.** Anchos, contraformas, gris de letra, manchas en uniones y filetes de letras de un solo contorno (c, s, G): ahí un cambio automático decidiría por la diseñadora. Después de aplicar las automáticas, la prueba mide otra vez sobre una copia de la fuente con los cambios puestos. Lo que sigue fuera de rango va a la ronda abierta `correcciones/gris-<estilo>-<fecha>-a-mano/`, con la nota en la hoja (`C01-correcciones.svg`). Se termina en Affinity (File › Open y File › Export › SVG sobre el mismo archivo) y se pasa con `mise run propagar`.
 
-**A mano.** Hay casos en que un cambio automático decidiría por la diseñadora: anchos, contraformas, gris de letra, manchas en uniones y filetes de letras de un solo contorno (c, s, G). Para esos, la prueba da una recomendación con números. Confirmada, la nota va a la ronda abierta `gris-<estilo>-<fecha>-a-mano/`, generada **después** de aplicar las automáticas, para terminarla en Affinity y `mise run propagar`.
+**Decisiones de diseño.** Una propuesta que no se quiere nunca se anota en `proyecto.py` y en la bitácora:
 
-Nada se aplica sin casilla marcada. La imagen de cada glifo muestra todas sus automáticas juntas; si solo se marca una parte, se aplica solo esa.
+```python
+GRIS_EXCLUIR = {
+    "Regular": ["b:filete-arriba", "c:altura-arriba"],
+    "Bold": ["F:asta"],
+    "*": [],                      # para todos los estilos
+}
+```
 
-Commits: los glifos que llegan por propuestas confirmadas van en un commit que empieza con «Gris:» y los nombra (p. ej. `Gris: n, m, h`). Lo que después se retoque en la ronda a mano empieza con «A mano:».
+Se compara por prefijo con la clave de cada propuesta, `<glifo>:<criterio>[-<detalle>]`. Por ejemplo, `F:asta` deja fuera todas las astas de la F y `b:filete-arriba` solo el filete de arriba de la b. Detalles posibles: `altura-arriba`, `altura-abajo`, `asta-izquierda`, `asta-central`, `asta-derecha`, `filete-arriba`, `filete-abajo`.
+
+Commits: los cambios de la prueba van en un commit que empieza con «Gris:» y nombra los glifos (p. ej. `Gris: n, m, h`). Lo que después se retoque en la ronda a mano empieza con «A mano:».
 
 ## Criterios y cómo se miden
 
@@ -62,10 +70,9 @@ Los umbrales se cambian en `proyecto.py` con `GRIS`, solo los que cambian: `GRIS
 ## Orden de trabajo
 
 1. `mise run publicar` y `mise run gris -- Regular Bold`.
-2. Abrir `proofs/gris/pruebas.md`: primero la textura, después glifo por glifo. Marcar `[x]` lo que se acepta.
-3. `mise run gris-aplicar -- --simular` para ver qué hará; luego `mise run gris-aplicar`.
-4. Terminar en Affinity las rondas a mano y `mise run propagar`.
-5. `mise run publicar` y otra vez `mise run gris`. Las automáticas de astas y curvas mueven el gris de la letra, así que las recomendaciones de gris se miran después de aplicarlas.
+2. Mirar `proofs/gris/muestra-<estilo>.png`. Si una automática no convence, revertir ese glifo en su hoja con git, anotarlo en `GRIS_EXCLUIR` y en la bitácora.
+3. Terminar en Affinity la hoja de cada ronda `-a-mano` y `mise run propagar`.
+4. `mise run publicar` y otra vez `mise run gris`. Las automáticas de astas y curvas mueven el gris de la letra: la hoja a mano ya lo toma en cuenta, porque se mide con ellas puestas.
 
 ## Bibliografía
 
