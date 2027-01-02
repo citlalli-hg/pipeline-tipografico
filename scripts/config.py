@@ -140,6 +140,9 @@ MICRO = {
 AJUSTE_LADOS = {}
 # QA del gris (20_gris.py, docs/gris.md): umbrales que cambian; los demás, los del script.
 GRIS = {}
+# Rondas de corrección: área (unidades²) desde la que un glifo cuenta como cambiado aunque ningún nodo se
+# haya movido más de 3 unidades. None = solo por nodos, como siempre. Necesita shapely.
+CORRECCION_AREA_MIN = None
 # Propuestas de la QA del gris que son decisión de diseño y no se aplican: {"Regular": ["b:filete-arriba"], "*": [...]}.
 GRIS_EXCLUIR = {}
 

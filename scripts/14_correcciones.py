@@ -309,6 +309,28 @@ def reemplazar(ruta, fam, adv, g, contornos):
     Path(ruta).write_text("".join(partes), encoding="utf-8")
 
 
+def _retoque_fino(cs, origen, g):
+    """Con CORRECCION_AREA_MIN, ¿el glifo cambió aunque sus nodos no se movieran más de la tolerancia?
+    Compara el área que difiere entre el dibujo de la hoja de corrección y el de su hoja de origen."""
+    if not C.CORRECCION_AREA_MIN:
+        return False
+    try:
+        import gris_propuestas as P
+    except ImportError:
+        return False
+    ruta, fam, anchos = origen
+    actual = leer(ruta, fam, anchos_de(ruta, anchos)).get(g) or []
+    if not actual:
+        return False
+    a, b = P._geom(actual), P._geom(cs)
+    if a.is_empty or b.is_empty:
+        return False
+    from shapely import affinity
+    x0, y0 = a.bounds[:2]
+    b = affinity.translate(b, x0 - b.bounds[0], y0 - b.bounds[1])
+    return a.symmetric_difference(b).area > C.CORRECCION_AREA_MIN
+
+
 def _ronda(nombre):
     if nombre:
         return CORRECCIONES / nombre
@@ -335,7 +357,7 @@ def propagar(nombre=None, forzar=False, simular=False):
             filas.append((g, "celda vacía: no se toca"))
             continue
         # sin cambios frente a su origen (en una propuesta, el negro sin tocar ya es un cambio)
-        if H.same(cs, man["origen"][g]["huella"]):
+        if H.same(cs, man["origen"][g]["huella"]) and not _retoque_fino(cs, org[g], g):
             filas.append((g, "sin cambios"))
             continue
         ruta, fam, anchos = org[g]

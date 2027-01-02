@@ -34,6 +34,8 @@ Así las correcciones automáticas (que se aplican a las semillas) y las correcc
 
 Si hay conflictos, la ronda queda abierta; las demás letras sí se copian.
 
+«No cambió» quiere decir que ningún nodo se movió más de 3 unidades: así no se copia el ruido de exportar. Para que también pasen los retoques finos, pon `CORRECCION_AREA_MIN = 300` en `proyecto.py`. Con esa opción, un glifo cuenta como cambiado si el área que difiere de su semilla pasa de 300 unidades². En Apus, el ruido de exportar da unos 50 y un retoque de 1 a 3 unidades da más de 1 000. Necesita shapely (`requirements-publicar.txt`).
+
 ## Notas
 
 `--notas` recibe un JSON con lo pendiente de cada glifo. Se dibuja en una capa `notas-correccion` (texto y líneas sin relleno), que se ignora al propagar:
