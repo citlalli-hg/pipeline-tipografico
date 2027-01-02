@@ -1,10 +1,11 @@
-"""Revisión de un cambio del pipeline con DeepSeek (API compatible con OpenAI). La usa GitHub Actions.
+"""Revisión del código del pipeline con DeepSeek (API compatible con OpenAI), en el QA de lanzamiento.
+La corre GitHub Actions a mano (.github/workflows/revision-deepseek.yml).
 
-Uso:  python scripts/revision_ia.py cambio.diff "título del PR" > comentario.md
+Uso:  python scripts/revision_ia.py cambio.diff "título" > comentario.md
 Variables: DEEPSEEK_API_KEY (obligatoria) y DEEPSEEK_MODEL (por defecto deepseek-flash).
 
 Reparte el diff por archivos en partes que caben en una petición. Solo biblioteca estándar. No fusiona ni
-publica nada: devuelve un comentario en Markdown. Ver docs/qa.md.
+publica nada: devuelve un comentario en Markdown y termina con error si la revisión quedó incompleta. Ver docs/qa.md.
 """
 import json
 import os
@@ -13,7 +14,7 @@ import sys
 import urllib.request
 
 LIMITE = 60000          # caracteres de código por petición
-MAX_PARTES = 6
+MAX_PARTES = 20
 MODELO = os.environ.get("DEEPSEEK_MODEL") or "deepseek-flash"
 
 PROMPT = """Eres revisor de código de un pipeline en Python que genera familias tipográficas (fontTools, ufoLib2,
@@ -47,7 +48,7 @@ def partes(diff):
 
 def preguntar(titulo, codigo):
     cuerpo = json.dumps({"model": MODELO, "stream": False, "messages": [
-        {"role": "system", "content": PROMPT}, {"role": "user", "content": f"PR: {titulo}\n\n```diff\n{codigo}\n```"}]}).encode()
+        {"role": "system", "content": PROMPT}, {"role": "user", "content": f"Revisión: {titulo}\n\n```diff\n{codigo}\n```"}]}).encode()
     req = urllib.request.Request("https://api.deepseek.com/chat/completions", data=cuerpo, headers={
         "Content-Type": "application/json", "Authorization": f"Bearer {os.environ['DEEPSEEK_API_KEY']}"})
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -60,10 +61,11 @@ def main():
     with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
         trozos = partes(f.read())
     titulo = sys.argv[2] if len(sys.argv) > 2 else ""
-    out = ["### Revisión de DeepSeek", ""]
+    out, completa = ["### Revisión de DeepSeek", ""], True
     if not trozos:
         out.append("No hay cambios de código.")
     elif not os.environ.get("DEEPSEEK_API_KEY"):
+        completa = False
         out.append("No corrió: falta el secreto `DEEPSEEK_API_KEY` en Settings › Secrets and variables › Actions.")
     else:
         for i, t in enumerate(trozos[:MAX_PARTES], 1):
@@ -71,13 +73,17 @@ def main():
                 out += [f"#### Parte {i} de {len(trozos)}: " + ", ".join(f"`{a}`" for a in re.findall(r"(?m)^diff --git a/.+? b/(.+)$", t)), ""]
             try:
                 out += [preguntar(titulo, t), ""]
-            except Exception as e:  # noqa: BLE001 - el comentario explica el fallo; no bloquea el PR
+            except Exception as e:  # noqa: BLE001 - el comentario explica el fallo
+                completa = False
                 out += [f"No se pudo obtener la revisión: `{type(e).__name__}: {e}`", ""]
         if len(trozos) > MAX_PARTES:
-            out += [f"_Quedaron {len(trozos) - MAX_PARTES} partes sin revisar: conviene dividir el PR._", ""]
-        out.append(f"<sub>Modelo: {MODELO}. Es una opinión por comprobar; el merge lo decide la diseñadora.</sub>")
+            completa = False
+            out += [f"_Quedaron {len(trozos) - MAX_PARTES} partes sin revisar: corre la revisión por tramos, con «desde»._", ""]
+        out.append(f"<sub>Modelo: {MODELO}. Es una opinión por comprobar; el lanzamiento lo decide la diseñadora.</sub>")
     sys.stdout.reconfigure(encoding="utf-8")
     print("\n".join(out))
+    if not completa:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

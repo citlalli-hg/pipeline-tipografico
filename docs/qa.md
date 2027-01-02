@@ -52,9 +52,11 @@ Medidas: `alto`, `fondo`, `ancho`, `asta` y `asta-salida` (a la altura «dónde�
 
 ## 3. Revisión del código
 
-El código que genera las fuentes pasa dos revisiones en su pull request:
+Se hace **una sola vez, al final**: cuando `mise run lanzamiento` ya no tiene nada en BLOQUEA y antes de publicar la versión. Los pull requests del día a día no pasan por DeepSeek (decisión de Citlalli, 02-01-2027).
 
-1. **DeepSeek**, con `scripts/revision_ia.py`, que corre en GitHub Actions y comenta en el PR. Necesita el secreto `DEEPSEEK_API_KEY` del repositorio (Settings › Secrets and variables › Actions). Solo recibe el código cambiado: ni fuentes, ni hojas, ni datos de clientes.
-2. **Claude**, que comprueba cada observación antes de aplicarla y deja escrito cuáles se aplicaron, cuáles no y por qué.
+1. **DeepSeek**: en `pipeline-tipografico`, **Actions › Revisión de DeepSeek › Run workflow**, con la fuente y la versión que se lanza. Revisa el código que cambió desde la última revisión (la primera vez, todo) y deja el resultado en un issue. Una etiqueta `revision-ia-…` marca hasta dónde llegó. Si falta la clave o queda algo sin revisar, termina en rojo, sin issue ni etiqueta; el detalle sale en el resumen de la corrida.
+2. **Claude** comprueba cada observación antes de aplicarla y deja escrito en el issue cuáles se aplicaron, cuáles no y por qué. Las correcciones van por rama y PR; después se repite `mise run lanzamiento`.
 
-Ninguna de las dos fusiona: el merge es de la diseñadora.
+Necesita el secreto `DEEPSEEK_API_KEY` del repositorio (**Settings › Secrets and variables › Actions**). DeepSeek solo recibe el código del pipeline: ni fuentes, ni hojas, ni datos de clientes.
+
+Ninguna de las dos lanza nada: la versión la decide la diseñadora.

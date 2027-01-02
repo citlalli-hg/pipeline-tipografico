@@ -2,6 +2,12 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-02 — DeepSeek solo en el QA de lanzamiento
+
+- La revisión de DeepSeek ya no corre en cada pull request. Se lanza a mano en el QA de lanzamiento (Actions › Revisión de DeepSeek › Run workflow), revisa lo cambiado desde la última vez y deja el resultado en un issue (`docs/qa.md`).
+- `revision_ia.py` termina con error si falta la clave o queda algo sin revisar, para que una revisión incompleta no pase por buena.
+- Sin efecto en las fuentes.
+
 ## 2027-01-02 — Sans y familias con nombre de dos palabras
 
 - `CLASE` en `proyecto.py` (`"serif"` por defecto, o `"sans"`): elige con qué familias publicadas se comparan `familia-medir`, `micro` y `gris`. Nuevas referencias `referencias_micro_sans.json`: nueve sans humanistas de texto con licencia OFL. En PANOSE, una sans se declara sin remates.
