@@ -2,6 +2,14 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — Letra más abierta por peso
+
+- `aire` en `ESTILOS` (opcional, con `SEPARADAS`): unidades que se suman a cada lado de las letras de un peso y de su itálica, sin tocar el dibujo ni el kerning. Las cifras conservan su avance. Sin `aire`, nada cambia.
+
+## 2027-01-01 — El dibujo puede ser otro peso que la Regular
+
+- `16_publicar.py`: con `SEPARADAS`, la fuente «Italic» toma el peso y el kerning de la Regular, no los de `ESTILO_DIBUJO`. Antes, con el dibujo en Medium, salía con `wght` 500. Si el dibujo es la Regular, nada cambia.
+- `docs/familia.md`: qué cambiar en el proyecto al mover el dibujo de un peso a otro.
 ## 2027-01-01 — QA del gris: sobresalto de proyecto.py
 
 - Los glifos corregidos en una ronda a mano propagada después de la última pasada automática ya no reciben automáticas, salvo los nodos en los extremos. Lo que les quede va como nota a la hoja a mano. En Apus, la pasada siguiente habría engrosado 25 unidades el asta de la R de la Bold y 17 la de la k, que Citlalli adelgazó para quitar sus manchas.

@@ -337,6 +337,18 @@ def prolongar(ga, gb, t, ancho):
     return out
 
 
+def abrir(g, adv, uni, aire):
+    """Letra más abierta: `aire` unidades a cada lado de letras, versalitas, ligaduras y puntuación, sin tocar el
+    dibujo ni el kerning. Quedan igual las cifras (avance tabular), las rayas, los signos y los acentos sueltos."""
+    def si(n):
+        if n not in uni:
+            return n not in AGUDOS and not n.endswith(".case")
+        return unicodedata.category(chr(uni[n])) in ("Lu", "Ll", "Lt", "Lo", "Po", "Ps", "Pe", "Pi", "Pf")
+    abre = {n for n in g if g[n] and si(n)}
+    return ({n: _mover(cs, aire) if n in abre else cs for n, cs in g.items()},
+            {n: a + 2 * aire if n in abre else a for n, a in adv.items()})
+
+
 H_CIFRAS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 SIGNOS = ("minus", "equal", "plusminus", "multiply", "divide", "less", "greater", "logicalnot")
 
@@ -682,7 +694,7 @@ def _kern_de(estilo):
     if not propios:
         return fea
     # la itálica, si no tiene kerning propio, usa el de su recta
-    recta, e = estilo.replace("Italic", "").strip() or C.ESTILO_DIBUJO or "Regular", C.ESTILOS or {}
+    recta, e = estilo.replace("Italic", "").strip() or "Regular", C.ESTILOS or {}
     mio = propios.get(estilo.replace(" ", ""), propios.get(recta))
     while mio is None and recta != C.ESTILO_DIBUJO and recta in e:      # el de la fuente de la que sale
         de = F.origen(e, recta)
@@ -789,6 +801,10 @@ def estilos_finales(e=None, ms=None, uni=None, avisos=()):
             base[it] = gi, ai
             gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias)
             final[it] = gi, ai
+        aire = (e or C.ESTILOS)[m].get("aire", 0)
+        if aire:                                       # al final y parejo: la itálica estrecha algunos lados
+            for x in [m] + ([IT.nombre(m)] if C.ITALICA else []):
+                final[x] = abrir(*final[x], uni, aire)
     for a in avisos:
         print("AVISO:", a)
     for m, x in informe.items():
@@ -811,7 +827,7 @@ def fuentes():
         claves.hojas(base, uni, base[C.ESTILO_DIBUJO][0])      # lo corregido se conserva
         claves.lamina(final)
         for m, (g, adv) in final.items():
-            recto = m.replace("Italic", "").strip() or C.ESTILO_DIBUJO
+            recto = m.replace("Italic", "").strip() or "Regular"      # «Italic» a secas es la de la Regular
             gi, ai, ui = ID.anadir(yo, m, g, adv, uni)
             u = _ufo(m, e[recto]["wght"], gi, ai, ui)
             if "Italic" in m:
