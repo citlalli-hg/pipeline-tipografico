@@ -2,6 +2,10 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — Retoques finos en las rondas de corrección
+
+- `CORRECCION_AREA_MIN` (opcional, `None` por defecto): `propagar` también copia un glifo cuyos nodos se movieron 3 unidades o menos, si el área que difiere de su hoja de origen pasa ese valor. Con la opción apagada nada cambia. Se midió en Apus (hojas en pt): el ruido de exportar de Affinity da unos 50 u² (R sin tocar) y un retoque fino da de 1 200 a 2 800 u² (n, c, d, h, B).
+
 ## 2027-01-01 — QA del gris sin confirmación
 
 - `mise run gris` aplica las correcciones automáticas directamente a la hoja de origen de cada glifo. Son alturas, astas, curvas, filetes, barras y nodos en los extremos. Ya no hay documento de pruebas ni `gris-aplicar`.
