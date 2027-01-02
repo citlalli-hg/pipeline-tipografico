@@ -35,7 +35,7 @@ ROOT = _find_root()
 
 # --- Valores por defecto (cada proyecto los sobrescribe en proyecto.py) ------
 FAMILY = "SinNombre"
-SLUG = None                 # nombre de archivos: por defecto FAMILY en minúsculas
+SLUG = None                 # nombre de archivos: por defecto FAMILY en minúsculas y con guiones
 STYLE = "Regular"
 VERSION = "0.001"
 DESIGNER = "Citlalli HG"
@@ -52,6 +52,9 @@ ASCENDER = 740
 DESCENDER = -200
 SIDEBEARING = 40            # margen lateral de glifos nuevos o importados
 OVERSHOOT = None            # sobresalto de redondas; None = medirlo en la o
+
+# Clase de la fuente: con qué familias publicadas se comparan el peso, el gris y el espaciado ("serif" o "sans").
+CLASE = "serif"
 
 # Estabilizar también mayúsculas y cifras en la altura de mayúsculas (10_estabilizar.py)
 ESTABILIZAR_MAYUSCULAS = False
@@ -231,7 +234,8 @@ if _spec_path.is_file():
             globals()[_k] = _v
 
 # --- Derivados ----------------------------------------------------------------------------
-SLUG = SLUG or FAMILY.lower()
+SLUG = SLUG or "-".join(FAMILY.lower().split())
+PS_FAMILY = "".join(FAMILY.split())          # sin espacios: nombre PostScript y nombres de archivo
 for _n, (_i, _d) in AJUSTE_LADOS.items():
     if _n in ESPACIADO:
         _t = LADOS_MAY if _n[:1].isupper() else LADOS_MIN
@@ -254,7 +258,7 @@ KERN_FEA = SOURCES / "kern.fea"
 COMPLETAR = ROOT / "proyecto" / "completar.py" # construcciones propias del proyecto (opcional)
 FONTS = ROOT / "fonts"
 PROOFS = ROOT / "proofs"
-FONT_OTF = FONTS / f"{FAMILY}-{STYLE}.otf"
+FONT_OTF = FONTS / f"{PS_FAMILY}-{STYLE}.otf"
 
 EM_MM = UPM * MM_PER_UNIT
 CELL_W_MM = CELL_W_FACTOR * EM_MM

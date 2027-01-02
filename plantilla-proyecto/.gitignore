@@ -3,12 +3,19 @@ glyphs-png/*
 !glyphs-png/.gitkeep
 fonts/*
 !fonts/.gitkeep
+# Las fuentes finales sí se versionan, para que cada equipo las reciba con git pull
+!fonts/otf/
+!fonts/ttf/
+!fonts/webfonts/
 proofs/*
 !proofs/.gitkeep
 
 # Respaldos de FontForge
 *.sfd~
 *.bak
+
+# Archivos de trabajo de Affinity: locales
+*.afdesign
 
 # Python y sistema
 __pycache__/
@@ -18,5 +25,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Archivos de trabajo de Affinity: el SVG es la fuente
-*.afdesign
+# UFO y designspace: los genera `mise run publicar`. Al publicar en Google Fonts se incluyen en el repo
+sources/familia/

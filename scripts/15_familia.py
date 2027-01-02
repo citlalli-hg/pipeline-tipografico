@@ -37,7 +37,9 @@ HOJAS_FAMILIA = C.ROOT / "hojas" / "familia"
 
 # Asta de la n / altura de x (%), medida en Crimson Pro, EB Garamond, Libre Baskerville, Literata,
 # Lora, Merriweather, Newsreader, PT Serif y Source Serif 4 (Fontsource, diciembre de 2026).
-REFERENCIA = {"Regular": (17, 19), "Medium": (20, 22), "SemiBold": (22, 27), "Bold": (26, 33)}
+REFERENCIA = {"serif": {"Regular": (17, 19), "Medium": (20, 22), "SemiBold": (22, 27), "Bold": (26, 33)},
+              # nueve sans humanistas de texto, las de referencias_micro_sans.json (docs/familia.md)
+              "sans": {"Regular": (15, 18), "Medium": (18, 21), "SemiBold": (21, 25), "Bold": (24, 30)}}[C.CLASE]
 
 
 # --- Geometría -------------------------------------------------------------------------------
@@ -696,7 +698,7 @@ def variable(e, ms, lm, uni, kern, carpeta):
 def _escala(asta):
     r = 100 * asta / C.X_HEIGHT
     cae = [n for n, (a, b) in REFERENCIA.items() if a <= round(r) <= b]
-    return r, " / ".join(cae) or ("más fina que Regular" if r < 17 else "más gruesa que Bold")
+    return r, " / ".join(cae) or ("más fina que Regular" if r < REFERENCIA["Regular"][0] else "más gruesa que Bold")
 
 
 def medir():

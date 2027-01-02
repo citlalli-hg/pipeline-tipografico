@@ -8,3 +8,6 @@ Repositorio de la fuente tipográfica {{FAMILIA}} (marca Citlallihg). Usa el pip
 - Las decisiones de diseño se registran en `brief/bitacora.md`.
 - Al dar instrucciones de apps, usar los nombres de menús y botones en inglés; el texto puede ir en español.
 - Trabaja en dos equipos, uno con Windows: todo debe funcionar sin `make` ni comandos solo de Unix. Cambios por rama y pull request.
+- **Hojas semilla: el SVG es la única fuente.** `hojas/semilla/*.svg` es lo que se edita, a mano (Affinity: File › Open el `.svg` y File › Export › SVG sobre el mismo archivo) o con correcciones automáticas. Los `.afdesign` son archivos de trabajo locales, fuera de git (`.gitignore`); nunca se exporta desde un `.afdesign` viejo.
+- **Correcciones a mano:** los commits con cambios hechos a mano empiezan con «A mano:» y nombran los glifos (p. ej. `A mano: f, t, a`). Antes de corregir automáticamente una hoja, revisar el historial (`git log -- hojas/semilla/`) y la bitácora: no se pisan glifos retocados a mano sin que ella lo pida.
+- **Fuentes finales en git:** `fonts/otf`, `fonts/ttf` y `fonts/webfonts` se versionan. Al regenerarlas (`mise run publicar`), se commitean junto con el cambio de dibujo. Lo demás de `fonts/` es borrador y queda fuera.

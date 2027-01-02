@@ -105,7 +105,7 @@ def hoja(familia, glyphs, adv):
 
 
 def main():
-    default = C.FONTS / f"{C.FAMILY}-{C.STYLE}.otf"
+    default = C.FONTS / f"{C.PS_FAMILY}-{C.STYLE}.otf"
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else (default if default.exists() else C.ESTABLE_OTF)
     t = TTFont(str(src))
     gs = t.getGlyphSet()

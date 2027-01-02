@@ -81,7 +81,7 @@ def anchos_de(ruta, anchos):
     if anchos:
         return dict(anchos)
     from fontTools.ttLib import TTFont
-    otf = C.ROOT / "fonts" / f"{C.FAMILY}-{C.STYLE}.otf"
+    otf = C.ROOT / "fonts" / f"{C.PS_FAMILY}-{C.STYLE}.otf"
     src = otf if otf.exists() else C.ESTABLE_OTF
     t = TTFont(str(src))
     return {n: t["hmtx"][n][0] for n in t.getGlyphOrder()}

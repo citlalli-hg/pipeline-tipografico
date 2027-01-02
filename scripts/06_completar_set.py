@@ -179,7 +179,7 @@ def save(f, features):
         b = bounds(f.glyphs.get(name, []))
         metrics[name] = (f.adv[name], round(b[0]) if b else 0)
 
-    ps = f"{C.FAMILY}-{C.STYLE}"
+    ps = f"{C.PS_FAMILY}-{C.STYLE}"
     fb = FontBuilder(C.UPM, isTTF=False)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(f.cmap)

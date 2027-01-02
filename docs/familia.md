@@ -29,7 +29,18 @@ El nombre del peso no se elige a ojo. Se mide el asta de la n respecto a la altu
 | SemiBold (600) | 22–27 % | 110–135 |
 | Bold (700) | 26–33 % | 130–165 |
 
-Medido en diciembre de 2026 en Crimson Pro, EB Garamond, Libre Baskerville, Literata, Lora, Merriweather, Newsreader, PT Serif y Source Serif 4. Es una referencia para serif de texto; una display o una sans puede salirse a propósito.
+Medido en diciembre de 2026 en Crimson Pro, EB Garamond, Libre Baskerville, Literata, Lora, Merriweather, Newsreader, PT Serif y Source Serif 4. Es una referencia para serif de texto; una display puede salirse a propósito.
+
+Con `CLASE = "sans"` en `proyecto.py` se compara con sans humanistas de texto, que llevan el asta más fina: sin remates, pero con horizontales gruesas, dan el mismo gris con menos.
+
+| Peso | Asta de la n / altura de x | Con altura de x 500 |
+| --- | --- | --- |
+| Regular (400) | 15–18 % | 75–90 |
+| Medium (500) | 18–21 % | 90–105 |
+| SemiBold (600) | 21–25 % | 105–125 |
+| Bold (700) | 24–30 % | 120–150 |
+
+Medido en enero de 2027 en Alegreya Sans, Cabin, Fira Sans, Hind, Lato, Noto Sans, Open Sans, PT Sans y Source Sans 3. La SemiBold no se midió: es el intervalo entre Medium y Bold. Fira Sans Medium (24 %) queda fuera del rango a propósito: es casi una SemiBold.
 
 ## 2. Definir los estilos en `proyecto.py`
 

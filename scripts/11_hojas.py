@@ -663,14 +663,14 @@ def main():
         args = [a for a in sys.argv[2:] if not a.startswith("--")]
         vacias = "--vacias" in sys.argv
         sugerencia = "--sugerencia" in sys.argv
-        default = C.ROOT / "fonts" / f"{C.FAMILY}-{C.STYLE}.otf"
+        default = C.ROOT / "fonts" / f"{C.PS_FAMILY}-{C.STYLE}.otf"
         src = Path(args[0]) if args else (default if default.exists() else
                                           (C.ESTABLE_OTF if C.ESTABLE_OTF.exists() else None))
         destino = C.ROOT / ("template" if (vacias or sugerencia) else "hojas") / "semilla"
         semilla(src, vacias, destino, sugerencia)
         return
     if sys.argv[1] == "exportar":
-        default = C.ROOT / "fonts" / f"{C.FAMILY}-{C.STYLE}.otf"
+        default = C.ROOT / "fonts" / f"{C.PS_FAMILY}-{C.STYLE}.otf"
         src = Path(sys.argv[2]) if len(sys.argv) > 2 else (default if default.exists()
                                                             else C.ESTABLE_OTF)
         exportar(src)

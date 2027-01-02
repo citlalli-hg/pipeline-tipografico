@@ -412,7 +412,7 @@ def save(src, order, cmap, glyphs, adv, path):
     fb = FontBuilder(C.UPM, isTTF=False)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(cmap)
-    fb.setupCFF(f"{C.FAMILY}-{C.STYLE}", {"FullName": f"{C.FAMILY} {C.STYLE}", "FamilyName": C.FAMILY, "Weight": C.STYLE},
+    fb.setupCFF(f"{C.PS_FAMILY}-{C.STYLE}", {"FullName": f"{C.FAMILY} {C.STYLE}", "FamilyName": C.FAMILY, "Weight": C.STYLE},
                 cs, {})
     fb.setupHorizontalMetrics(metrics)
     fb.font["hhea"] = src["hhea"]

@@ -124,7 +124,7 @@ def control_svg(path, es_hoja):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    default = C.FONTS / f"{C.FAMILY}-{C.STYLE}.otf"
+    default = C.FONTS / f"{C.PS_FAMILY}-{C.STYLE}.otf"
     src = Path(args[0]) if args else (default if default.exists() else C.ESTABLE_OTF)
     man = C.ROOT / "hojas" / "manifiesto.json"
     if man.exists():
