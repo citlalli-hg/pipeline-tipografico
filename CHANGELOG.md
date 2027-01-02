@@ -2,6 +2,13 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — QA del gris
+
+- `mise run gris` (`scripts/20_gris.py`, con `scripts/gris_propuestas.py`): mide glifo a glifo lo que hace disparejo el gris aunque las líneas estén bien. Revisa alturas por forma (plana, redonda, punta), anchos por grupo, astas, sobrepeso de curvas, filetes, barras, contraformas, gris de letra frente a las familias de referencia, manchas con la imagen desenfocada y nodos en los extremos. Cada hallazgo trae su propuesta y queda en `proofs/gris/pruebas.md`, con la imagen antes/después y una casilla.
+- `mise run gris-aplicar`: solo lo marcado `[x]`. Las propuestas automáticas pasan a su hoja (semilla u `hojas/familia/<estilo>/`) por una ronda de corrección que se propaga sola; las recomendaciones a mano van a una ronda abierta con su nota. Método y bibliografía en `docs/gris.md`.
+- `GRIS` en `proyecto.py` cambia umbrales. `config.py` lo trae vacío: nada cambia en las fuentes que no corran la tarea.
+- `CLAUDE.md`: las propuestas de morfología de esta prueba son la única excepción a «no corregir automáticamente», y solo con la casilla marcada por la diseñadora.
+
 ## 2027-01-01 — Hojas en puntos
 
 - `11_hojas.py` (`escribir_hoja`) escribe las hojas con `width`/`height` en **pt** (antes en px): Affinity las abre en puntos y **1 unidad de fuente = 1 pt**, así que las medidas que se leen en Affinity (asta, filete, anchos) son las del maestro (UPM 1000). Vale para las hojas semilla, de corrección y de glifos clave; las de familia, idiomas y versalitas ya se pasaban a pt al escribirse. La importación no cambia: las marcas de registro calibran la escala, sean px o pt. Viene de la rama `hojas/unidades-en-puntos` (14-12-2026), que no se había fusionado.

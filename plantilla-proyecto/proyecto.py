@@ -78,3 +78,4 @@ ESPACIADO = {}
 # --- Microtipografía (opcional, ver pipeline/docs/microtipografia.md) ----------------------------
 # AJUSTE_LADOS = {"a": (10, -24)}   # propuesta de `mise run micro-espaciado`, sobre ESPACIADO
 # MICRO = {"cuerpo_pt": 8}          # solo los umbrales que cambian
+# GRIS = {"asta": .05}              # QA del gris (pipeline/docs/gris.md): solo los umbrales que cambian
