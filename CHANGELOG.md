@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-02 — Un dibujo por peso
+
+- `proyecto/pesos.py` (opcional): cada peso puede salir de su propio dibujo paramétrico y no de engrosar el de otro. Lo corregido a mano en las hojas manda y llega a los demás pesos como siempre. Ver `docs/familia.md`.
+- Sin el archivo nada cambia: Elocaso, Sterna y Apus no lo tienen.
+
 ## 2027-01-02 — DeepSeek solo en el QA de lanzamiento
 
 - La revisión de DeepSeek ya no corre en cada pull request. Se lanza a mano en el QA de lanzamiento (Actions › Revisión de DeepSeek › Run workflow), revisa lo cambiado desde la última vez y deja el resultado en un issue (`docs/qa.md`).

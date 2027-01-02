@@ -255,6 +255,7 @@ BASE_OTF = SOURCES / f"{SLUG}-base.otf"        # salida de `completar`
 ESTABLE_OTF = SOURCES / f"{SLUG}-estable.otf"  # salida de `estabilizar`
 FEATURES = SOURCES / "features.fea"
 KERN_FEA = SOURCES / "kern.fea"
+PESOS = ROOT / "proyecto" / "pesos.py"          # dibujo propio de cada peso (opcional, docs/familia.md)
 COMPLETAR = ROOT / "proyecto" / "completar.py" # construcciones propias del proyecto (opcional)
 FONTS = ROOT / "fonts"
 PROOFS = ROOT / "proofs"

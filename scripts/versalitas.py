@@ -67,6 +67,12 @@ CURVA = ((0, 0), (.14, .18), (.19, .22), (.29, .30), (.48, .37), (.63, .73), (.8
 GRUESOS = {"N": .86, "M": .92, "W": .92, "S": .93}      # diagonales y espinas que se ven más negras
 
 
+def corregidas():
+    """Versalitas corregidas a mano en hojas/versalitas/."""
+    dib, firmas = _hojas()
+    return {n for n, cs in dib.items() if firmas.get(n) and not H.same(cs, firmas[n])}
+
+
 def _grosor(t, s0, letra):
     x = t / s0
     for (x0, y0), (x1, y1) in zip(CURVA, CURVA[1:]):
