@@ -160,7 +160,44 @@ def corregidas(estilo):
     return out
 
 
-def aplicar(P, estilo, g, adv, uni, propias=()):
+MARGEN = (.06, .15)                         # lo que el grueso y el fino pueden alejarse de lo que toca
+
+
+def toca(n, dibujo, s0, s1, it):
+    """(grueso, fino) que le tocan a un glifo en ese peso, según el dibujo."""
+    F = _m("15_familia")
+    k = C.ITALICA.get("ancho", .95) if it else 1           # las itálicas, con el angostado de la recta
+    z = (C.ITALICA.get("ancho_mayusculas", .97) if n.isupper() else 1 if len(n) > 1 else k) if it else 1
+    return [F.grosor_nuevo(x, s0, s1 / k) * z if x else None for x in medir(dibujo[n], s0)]
+
+
+def a_la_regla(n, cs, propuesta, debe, asta):
+    """(contornos, [lo que volvió a su medida]). La forma corregida se conserva; el trazo que sale del margen, y queda
+    peor que en la propuesta, vuelve al grosor de la propuesta."""
+    F = _m("15_familia")
+    va, era, meta, notas = medir(cs, asta), medir(propuesta, asta), [], []
+    for m, p, t, margen, que in zip(va, era, debe, MARGEN, ("grueso", "fino")):
+        fuera = m and p and t and abs(m / t - 1) > margen and abs(m - t) > abs(p - t) + 2
+        meta.append(p if fuera else m)
+        if fuera:
+            notas.append(f"{que} {m:.0f} → {p:.0f}")
+    if not notas:
+        return cs, notas
+    cs = F._normal(cs)
+    for _ in range(4):                                     # una pasada se queda corta donde dos bordes comparten el cambio
+        f, kg, _ = mapa(va, tuple(meta))
+        nuevo = F.propuesta(cs, asta, asta * kg, 1, f)
+        medida = medir(nuevo, asta)
+        falta = lambda v: sum(abs(x - y) for x, y in zip(v, meta) if x and y)  # noqa: E731
+        if falta(medida) >= falta(va):
+            break
+        cs, va = nuevo, medida
+        if falta(va) < 1:
+            break
+    return cs, notas
+
+
+def aplicar(P, estilo, g, adv, uni, propias=(), dibujo=None):
     """(contornos, avances, {clave: qué arrastró}). Pone lo corregido y lleva el cambio a su grupo. `propias`:
     glifos con hoja completa, que no se tocan."""
     import pulir
@@ -181,9 +218,19 @@ def aplicar(P, estilo, g, adv, uni, propias=()):
             g[n], adv[n] = P._mover(g[n], (adv0[n] - (b[2] - b[0])) / 2 - li), adv0[n]
         tocados.append(n)
 
+    def regla(n, cs):
+        """La regla va sobre la corrección a mano (REGLA_CLAVES): devuelve el glifo dentro del margen."""
+        if not C.REGLA_CLAVES or not dibujo or not dibujo.get(n) or n in COMPUESTAS:
+            return cs
+        cs, que = a_la_regla(n, cs, F._normal(antes[n]), toca(n, dibujo, F.medida_n(dibujo["n"])[0], asta, "Italic" in estilo), asta)
+        if que:
+            vueltas[n] = ", ".join(que)
+        return cs
+
+    vueltas = {}
     for n, cs in hechas.items():
         if n in antes and n not in propias:
-            poner(n, F._normal(IT.enderezar(cs) if "Italic" in estilo and not IT.recto(n, uni) else cs))
+            poner(n, regla(n, F._normal(IT.enderezar(cs) if "Italic" in estilo and not IT.recto(n, uni) else cs)))
     for n in hechas:
         if n not in antes or n in propias:
             continue
@@ -200,11 +247,13 @@ def aplicar(P, estilo, g, adv, uni, propias=()):
             sigue += [x.lower() + ".sc" for x in (n, *grupo(n)) if antes.get(x.lower() + ".sc")]
         for x in sigue:
             base = F._normal(antes[x])
-            poner(x, _igual_forma(base, F.propuesta(base, asta, asta * kg, ancho, f)))
+            poner(x, regla(x, _igual_forma(base, F.propuesta(base, asta, asta * kg, ancho, f))))
         notas[n] = ", ".join(partes) + (" → " + " ".join(sigue) if sigue else "")
     for n, (a, b) in pulir.JUNTAS.items():                 # fi fl ij: con las letras ya corregidas
         if n not in propias and antes.get(n) and (a in tocados or b in tocados) and g.get(a) and g.get(b):
             g[n], adv[n] = pulir.juntar(P, n, g, adv, antes, adv0)
+    for n, t in vueltas.items():
+        notas[n] = "; ".join(x for x in (notas.get(n), f"a la regla: {t}") if x)
     return g, adv, notas
 
 
@@ -212,19 +261,16 @@ def aplicar(P, estilo, g, adv, uni, propias=()):
 
 def _avisos(g, dibujo, s0, s1, it):
     """Nota en rojo por glifo: lo que mide y lo que toca en ese peso."""
-    F, out = _m("15_familia"), {}
+    out = {}
     for h in HOJAS.values():
         for n in h["glifos"]:
             if not g.get(n) or not dibujo.get(n):
                 continue
-            a, b = medir(dibujo[n], s0), medir(g[n], s1)
-            # las itálicas se comparan con la recta, que es de donde salen, con su mismo angostado
-            k = C.ITALICA.get("ancho", .95) if it else 1
-            z = (C.ITALICA.get("ancho_mayusculas", .97) if n.isupper() else 1 if len(n) > 1 else k) if it else 1
-            m = [F.grosor_nuevo(x, s0, s1 / k) * z if x else None for x in a]
-            t = f"grueso {b[0]:.0f}" + (f" (toca {m[0]:.0f})" if abs(b[0] / m[0] - 1) > .06 else "")
+            b = medir(g[n], s1)
+            m = toca(n, dibujo, s0, s1, it)
+            t = f"grueso {b[0]:.0f}" + (f" (toca {m[0]:.0f})" if abs(b[0] / m[0] - 1) > MARGEN[0] else "")
             if b[1] and m[1]:
-                t += f" · fino {b[1]:.0f}" + (f" (toca {m[1]:.0f})" if abs(b[1] / m[1] - 1) > .15 else "")
+                t += f" · fino {b[1]:.0f}" + (f" (toca {m[1]:.0f})" if abs(b[1] / m[1] - 1) > MARGEN[1] else "")
             siguen = [_letra(x) for x in grupo(n) if x != "dotlessj"][:10]
             out[n] = {"notas": [t] + ([f"arrastra {' '.join(siguen)}"] if siguen else [])}
     return out
