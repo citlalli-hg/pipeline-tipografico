@@ -2,6 +2,11 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — El dibujo puede ser otro peso que la Regular
+
+- `16_publicar.py`: con `SEPARADAS`, la fuente «Italic» toma el peso y el kerning de la Regular, no los de `ESTILO_DIBUJO`. Antes, con el dibujo en Medium, salía con `wght` 500. Si el dibujo es la Regular, nada cambia.
+- `docs/familia.md`: qué cambiar en el proyecto al mover el dibujo de un peso a otro.
+
 ## 2027-01-01 — Retoques finos en las rondas de corrección
 
 - `CORRECCION_AREA_MIN` (opcional, `None` por defecto): `propagar` también copia un glifo cuyos nodos se movieron 3 unidades o menos, si el área que difiere de su hoja de origen pasa ese valor. Con la opción apagada nada cambia. Se midió en Apus (hojas en pt): el ruido de exportar de Affinity da unos 50 u² (R sin tocar) y un retoque fino da de 1 200 a 2 800 u² (n, c, d, h, B).

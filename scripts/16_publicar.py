@@ -682,7 +682,7 @@ def _kern_de(estilo):
     if not propios:
         return fea
     # la itálica, si no tiene kerning propio, usa el de su recta
-    recta, e = estilo.replace("Italic", "").strip() or C.ESTILO_DIBUJO or "Regular", C.ESTILOS or {}
+    recta, e = estilo.replace("Italic", "").strip() or "Regular", C.ESTILOS or {}
     mio = propios.get(estilo.replace(" ", ""), propios.get(recta))
     while mio is None and recta != C.ESTILO_DIBUJO and recta in e:      # el de la fuente de la que sale
         de = F.origen(e, recta)
@@ -811,7 +811,7 @@ def fuentes():
         claves.hojas(base, uni, base[C.ESTILO_DIBUJO][0])      # lo corregido se conserva
         claves.lamina(final)
         for m, (g, adv) in final.items():
-            recto = m.replace("Italic", "").strip() or C.ESTILO_DIBUJO
+            recto = m.replace("Italic", "").strip() or "Regular"      # «Italic» a secas es la de la Regular
             gi, ai, ui = ID.anadir(yo, m, g, adv, uni)
             u = _ufo(m, e[recto]["wght"], gi, ai, ui)
             if "Italic" in m:
