@@ -669,7 +669,8 @@ def main():
         despues = fuente_con_cambios(f, cambios, DEST / "tmp" / f"{C.FAMILY}-{f.nombre}.otf")
         _, _, hs2 = _medir_fuente(QA.Fuente(despues))
         a_mano = [h for h in hs2 if not h["ops"]]
-        a_mano += [{**h, "criterio": h["criterio"], "nota": f"{h['nota']} (sin aplicar: {mot})"} for h, mot in no]
+        # lo que no se aplicó va a la hoja a mano, salvo lo que choca con un retoque suyo: eso solo va al informe
+        a_mano += [{**h, "nota": f"{h['nota']} (sin aplicar: {mot})"} for h, mot in no if not mot.startswith("retocado a mano")]
         muestra_png(f.nombre, f.ruta, despues, cambios, f, DEST / f"muestra-{f.nombre}.png")
         ronda = None
         if a_mano and not simular:
