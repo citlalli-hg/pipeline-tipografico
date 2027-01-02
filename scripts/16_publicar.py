@@ -7,6 +7,8 @@ las librerías de fuentes (ver docs/publicar.md).
           (letras, cifras y signos). Conserva lo que se corrigió a mano y lo que diga --conservar.
     python pipeline/scripts/16_publicar.py versalitas   → hojas/versalitas/: las hojas de versalitas, si proyecto.py
         define VERSALITAS (docs/versalitas.md). Conserva lo corregido a mano.
+    python pipeline/scripts/16_publicar.py recoger Regular Bold   → proyecto/recogidas.json: lo corregido a mano que ya
+        se llevó a proyecto/pesos.py (docs/familia.md, «Un dibujo por peso»)
     python pipeline/scripts/16_publicar.py construir    → fonts/{ttf,otf,webfonts,variable}/ (corre antes «fuentes»)
 
 De dónde sale cada glifo:
@@ -289,7 +291,34 @@ def tocados_a_mano(estilo):
     # las dos siluetas se comparan por área: Affinity puede cambiar nodos sin cambiar la forma
     import pulir
     en0 = lambda cs: _mover(cs, -H.bounds(cs)[0])  # noqa: E731
-    return {n for n, cs in hojas_.items() if p.get(n) and pulir.cambio(en0(cs), en0(p[n])) > 400}
+    ya = recogidas().get(estilo, {})
+    igual = lambda n, cs: n in ya and pulir.cambio(en0(cs), en0(ya[n])) <= 400  # noqa: E731
+    return {n for n, cs in hojas_.items() if p.get(n) and pulir.cambio(en0(cs), en0(p[n])) > 400 and not igual(n, cs)}
+
+
+RECOGIDAS = C.ROOT / "proyecto" / "recogidas.json"
+
+
+def recogidas():
+    """{estilo: {glifo: contornos}}: correcciones a mano que ya se llevaron a proyecto/pesos.py. Mientras la hoja siga
+    igual, los demás pesos salen del dibujo; si se vuelve a corregir, manda otra vez la hoja."""
+    import json
+    if not RECOGIDAS.is_file():
+        return {}
+    d = json.loads(RECOGIDAS.read_text(encoding="utf-8"))
+    return {e: {n: [[(op, tuple(map(tuple, a))) for op, a in c] for c in cs] for n, cs in g.items()} for e, g in d.items()}
+
+
+def recoger(estilos):
+    """Anota en proyecto/recogidas.json lo que hoy está corregido a mano en las hojas de esos maestros."""
+    import json
+    d = recogidas()
+    for e in estilos:
+        nuevas = tocados_a_mano(e)
+        hojas_ = F.dibujo()[0] if e == C.ESTILO_DIBUJO else F.hojas_de(e)
+        d.setdefault(e, {}).update({n: [[(op, [[round(x), round(y)] for x, y in a]) for op, a in c] for c in hojas_[n]] for n in nuevas})
+        print(f"{e}: {' '.join(sorted(nuevas)) or 'nada nuevo'}")
+    RECOGIDAS.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def maestros(solo=None, crudos=False):
@@ -1129,6 +1158,8 @@ def main():
         if not C.VERSALITAS:
             sys.exit("define VERSALITAS en proyecto.py (docs/versalitas.md)")
         V.hojas(sys.modules[__name__])
+    elif orden == "recoger":
+        recoger(sys.argv[2:] or [C.ESTILO_DIBUJO])
     elif orden == "fuentes":
         fuentes()
     elif orden == "construir":
