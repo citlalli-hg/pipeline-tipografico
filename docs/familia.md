@@ -107,4 +107,12 @@ Con `SEPARADAS = True`, cada estilo de `ESTILOS` es una fuente y puede decir de 
 `cifras` cambia el avance tabular de ese peso. Un estilo con hojas en `hojas/familia/<Estilo>/` manda sobre
 todo lo anterior: basta dibujar ahí las letras que no convenzan. Los pesos extremos son los que más lo piden.
 
+### Mover el dibujo a otro peso
+
+Si al medir resulta que el dibujo pesa como una Medium, no hace falta redibujar: cambia su nombre y la Regular se calcula.
+
+1. En `proyecto.py`: `ESTILO_DIBUJO` y `STYLE` en `"Medium"`, su `asta` en `ESTILOS`, y la Regular con `"desde": ("Medium", "Light")`. En los demás `desde` y en `GRIS_EXCLUIR`, el nombre nuevo.
+2. Las hojas de la itálica dibujada pasan de `hojas/familia/Italic/` a `hojas/familia/MediumItalic/`. En `correcciones/gris-aplicadas.json`, la clave del estilo.
+3. `mise run publicar`. Los glifos de la Medium deben salir iguales a los de la Regular anterior.
+
 Sin hojas completas, cada estilo se revisa con 16 glifos clave que arrastran a los demás: [claves.md](claves.md).
