@@ -138,6 +138,8 @@ MICRO = {
 }
 # Unidades que se suman a los lados (izquierdo, derecho) de una letra en toda la familia, sobre ESPACIADO.
 AJUSTE_LADOS = {}
+# QA del gris (20_gris.py, docs/gris.md): umbrales que cambian; los demás, los del script.
+GRIS = {}
 
 # Texto para el PDF de pruebas
 TEXTO_PRUEBAS = ("La tipografía nace del trazo, del ritmo y del blanco entre las letras. "
@@ -217,6 +219,8 @@ if _spec_path.is_file():
     for _k, _v in vars(_mod).items():
         if _k == "MICRO":
             MICRO = {**MICRO, **_v}            # el proyecto cambia solo los umbrales que diga
+        elif _k == "GRIS":
+            GRIS = {**GRIS, **_v}
         elif _k.isupper():
             globals()[_k] = _v
 
