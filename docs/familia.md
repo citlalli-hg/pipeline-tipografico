@@ -128,3 +128,16 @@ Si al medir resulta que el dibujo pesa como una Medium, no hace falta redibujar:
 3. `mise run publicar`. Los glifos de la Medium deben salir iguales a los de la Regular anterior.
 
 Sin hojas completas, cada estilo se revisa con 16 glifos clave que arrastran a los demás: [claves.md](claves.md).
+
+## Un dibujo por peso (fuentes paramétricas)
+
+Si el proyecto tiene `proyecto/pesos.py`, cada peso sale de su propio dibujo en lugar de engrosar el de otro. El archivo define una función:
+
+```python
+def dibujo(estilo, datos):      # datos: lo que ESTILOS dice de ese estilo
+    return {"n": contornos, "o": contornos, "a.sc": contornos}
+```
+
+- Sirve para todos los glifos o solo para algunos; los que falten siguen el camino de siempre.
+- **Lo corregido a mano manda.** Las hojas de un maestro se comparan con su propuesta, por área. Un glifo corregido en el estilo dibujado, o en el maestro del que sale un peso, deja de tomarse de `pesos.py` en los pesos que dependen de él: se interpola o se engrosa desde tu corrección. Sus versalitas también.
+- Sin el archivo, nada cambia.

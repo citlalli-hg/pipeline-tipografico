@@ -189,7 +189,107 @@ def leer_dibujo(versalitas=True):
             uni[n] = cmap[n]
     if C.VERSALITAS and versalitas:
         V.anadir(sys.modules[__name__], g, adv, uni)
+        corregidas = V.corregidas() | _sc(tocados_a_mano(C.ESTILO_DIBUJO), uni)
+        for n, cs in propuestas(C.ESTILO_DIBUJO).items():
+            if n.endswith(".sc") and n in g and n not in corregidas:
+                b, a = H.bounds(g[n]), H.bounds(cs)
+                g[n], adv[n] = _mover(cs, b[0] - a[0]), b[0] + a[2] - a[0] + adv[n] - b[2]
     return g, adv, uni
+
+
+# --- Dibujo por peso ------------------------------------------------------------------------------------
+# Si el proyecto tiene proyecto/pesos.py, cada peso sin hoja sale de su propio dibujo y no de engrosar el de
+# otro (docs/familia.md). Lo corregido a mano manda: un glifo corregido en el estilo dibujado, o en el maestro
+# del que sale un peso, llega a los demás por el camino de siempre.
+
+DIBUJADOS = {}                                         # {estilo: glifos que vienen de proyecto/pesos.py}
+_PROPUESTAS = {}
+
+
+def propuestas(estilo):
+    """{glifo: contornos} que da proyecto/pesos.py para ese estilo; {} si el proyecto no lo tiene."""
+    if not C.PESOS.is_file():
+        return {}
+    if estilo not in _PROPUESTAS:
+        import importlib.util
+        if "pesos_proyecto" not in sys.modules:
+            spec = importlib.util.spec_from_file_location("pesos_proyecto", C.PESOS)
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules["pesos_proyecto"] = mod
+            spec.loader.exec_module(mod)
+        _PROPUESTAS[estilo] = sys.modules["pesos_proyecto"].dibujo(estilo, C.ESTILOS[estilo])
+    return _PROPUESTAS[estilo]
+
+
+def _empatar(ref, cs):
+    """`cs` con sus contornos y su nodo inicial como los de `ref`, o None si no tienen la misma construcción.
+    Affinity y las uniones cambian por dónde empieza un contorno; al interpolar tienen que ir nodo con nodo."""
+    if len(cs) != len(ref):
+        return None
+    out = []
+    for a, b in zip(ref, _como(cs, ref)):
+        def tramos(c):
+            ps, x = [c[0][1][0]], []
+            for op, v in c[1:]:
+                if v:
+                    x.append((op, ps[-1], v))
+                    ps.append(v[-1])
+            if ps[-1] != ps[0]:
+                x.append(("lineTo", ps[-1], (ps[0],)))
+            return x
+        if (_area(a) > 0) != (_area(b) > 0):
+            from contornos import reverse
+            b = reverse(b)
+        u, v = tramos(a), tramos(b)
+        if len(u) != len(v):
+            return None
+        ka, kb = H.bounds([a]), H.bounds([b])          # se comparan dentro de su caja: los pesos tienen otro ancho
+        en = lambda q, k: ((q[0] - k[0]) / max(1, k[2] - k[0]), (q[1] - k[1]) / max(1, k[3] - k[1]))  # noqa: E731
+        mejor = None
+        for g in range(len(v)):
+            w = v[g:] + v[:g]
+            if [x[0] for x in w] == [x[0] for x in u]:
+                d = sum(abs(p - q) for x, y in zip(u, w) for p, q in zip(en(x[1], ka), en(y[1], kb)))
+                if mejor is None or d < mejor[0]:
+                    mejor = d, w
+        if not mejor:
+            return None
+        # mismos tramos escritos, también en la recta de cierre
+        cierra = len([1 for op, x in a[1:] if x]) == len(u)
+        w = mejor[1] if cierra else mejor[1][:-1]
+        out.append([("moveTo", (w[0][1],))] + [(op, x) for op, _, x in w] + [("closePath", ())])
+    return out
+
+
+def _como(cs, ref):
+    """Los contornos de `cs` en el orden de los de `ref` (el más parecido en sitio y tamaño), para que las
+    comparaciones pieza a pieza no confundan un punto con un trazo."""
+    if not ref or len(cs) != len(ref) or len(cs) < 2:
+        return cs
+    quedan, out = list(cs), []
+    for r in ref:
+        b = H.bounds([r])
+        c = min(quedan, key=lambda x: sum(abs(u - v) for u, v in zip(H.bounds([x]), b)))
+        quedan.remove(c)
+        out.append(c)
+    return out
+
+
+def _sc(nombres, uni):
+    """Las versalitas de esos glifos: una mayúscula corregida a mano manda sobre la suya."""
+    return {sc for n, sc in V.nombres(uni).items() if n in nombres} if C.VERSALITAS else set()
+
+
+def tocados_a_mano(estilo):
+    """Glifos de las hojas de un maestro que ya no son la propuesta de proyecto/pesos.py."""
+    p = propuestas(estilo)
+    if not p:
+        return set()
+    hojas_ = F.dibujo()[0] if estilo == C.ESTILO_DIBUJO else F.hojas_de(estilo)
+    # las dos siluetas se comparan por área: Affinity puede cambiar nodos sin cambiar la forma
+    import pulir
+    en0 = lambda cs: _mover(cs, -H.bounds(cs)[0])  # noqa: E731
+    return {n for n, cs in hojas_.items() if p.get(n) and pulir.cambio(en0(cs), en0(p[n])) > 400}
 
 
 def maestros(solo=None, crudos=False):
@@ -218,19 +318,29 @@ def maestros(solo=None, crudos=False):
                 import claves
                 claves.equilibrar(nuevo, g0, s_dib, s1)
         propias_m = F.hojas_de(m)
+        prop = propuestas(m)
         if C.SEPARADAS and not propias_m:              # una fuente sin dibujar
             retocar(nuevo, g, s0, s1)
         if C.SEPARADAS:
             barras(nuevo)
+        if prop:
+            mano = set().union(*(tocados_a_mano(x) for x in {C.ESTILO_DIBUJO, *de} if x == C.ESTILO_DIBUJO or F.hojas_de(x)))
+            mano |= _sc(mano, uni) | (V.corregidas() if C.VERSALITAS else set())
+            DIBUJADOS[m] = {n for n in prop if n in g and n not in mano}
+            nuevo.update({n: _como(prop[n], g0.get(n)) for n in DIBUJADOS[m]})
+            if entre:                                  # lo corregido, entre las dos fuentes: nodo con nodo, empiece donde empiece
+                par = {n: (entre[0][n], _empatar(entre[0][n], g[n])) for n in mano if entre[0].get(n) and g.get(n)}
+                nuevo.update(prolongar({n: a for n, (a, b) in par.items() if b}, {n: b for n, (a, b) in par.items() if b}, t, ancho))
         for n, cs in propias_m.items():
             if solo is not None and n not in solo.get(m, ()):
                 continue
             if n in g and (C.SEPARADAS or F.compatible(cs, g[n])):
-                nuevo[n] = cs
+                nuevo[n] = _como(cs, g0.get(n)) if prop else cs
             elif n in g:
                 avisos.append(f"{m} · {n}: la hoja corregida tiene otros nodos que el dibujo; se usa la propuesta")
         if C.VERSALITAS:
             V.de_maestro(sys.modules[__name__], nuevo, g0, uni, s1)
+            nuevo.update({n: _como(prop[n], g0.get(n)) for n in DIBUJADOS.get(m, ()) if n.endswith(".sc")})
         if C.SEPARADAS:                                # ¡ y ¿ son ! y ? de este mismo peso, con medio giro
             for n, b in (("exclamdown", "exclam"), ("questiondown", "question")):
                 if nuevo.get(b) and nuevo.get(n):
@@ -790,14 +900,14 @@ def estilos_finales(e=None, ms=None, uni=None, avisos=()):
         asta, propias = F.medida_n(ms[m][0]["n"])[0], F.hojas_de(m) if m != C.ESTILO_DIBUJO else ms[m][0]
         g, adv = ms[m]
         if m != C.ESTILO_DIBUJO:
-            g, adv, informe[m] = pulir.pulir(yo, g, adv, *recta, asta, propias)
+            g, adv, informe[m] = pulir.pulir(yo, g, adv, *recta, asta, {*propias, *DIBUJADOS.get(m, ())})
         base[m] = g, adv
         g, adv, notas[m] = claves.aplicar(yo, m, g, adv, uni, propias, recta[0])
         final[m] = g, adv
         if C.ITALICA:
             it = IT.nombre(m)
             propias = F.hojas_de(IT.carpeta(m)) if _corregidas(IT.carpeta(m)) else ()
-            gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, g, adv, uni), *inclinada, F.medida_n(g["n"])[0], propias)
+            gi, ai, informe[it] = pulir.pulir(yo, *IT.maestro(yo, m, g, adv, uni), *inclinada, F.medida_n(g["n"])[0], {*propias, *DIBUJADOS.get(m, ())})
             base[it] = gi, ai
             gi, ai, notas[it] = claves.aplicar(yo, it, gi, ai, uni, propias, recta[0])
             final[it] = gi, ai
