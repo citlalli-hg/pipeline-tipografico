@@ -2,6 +2,18 @@
 
 Lo más reciente arriba. Cada fuente recibe estos cambios por un PR de Dependabot.
 
+## 2027-01-01 — QA del gris sin confirmación
+
+- `mise run gris` aplica las correcciones automáticas directamente a la hoja de origen de cada glifo. Son alturas, astas, curvas, filetes, barras y nodos en los extremos. Ya no hay documento de pruebas ni `gris-aplicar`.
+- Después vuelve a medir sobre una copia de la fuente con los cambios puestos. Lo que queda a mano va a una ronda abierta `correcciones/gris-<estilo>-<fecha>-a-mano/`, con la nota de cada glifo en la hoja.
+- La hoja a mano lleva en rojo la silueta sugerida de cada glifo: grosor para el gris, cruce abierto para las manchas, filete o blanco interior en su sitio, ancho del grupo. Usa shapely, que se añade a `requirements-publicar.txt`.
+- `proofs/gris/muestra-<estilo>.png` enseña el texto antes y después y los glifos cambiados superpuestos.
+- `GRIS_EXCLUIR` en `proyecto.py`: propuestas que son decisión de diseño y nunca se aplican.
+- `correcciones/gris-aplicadas.json` guarda la huella de la compilación medida, para que no se aplique dos veces antes de volver a publicar.
+- `mise run gris-simular` da el informe y la muestra sin tocar las hojas.
+- Corrige un caso de la versión anterior: una propuesta de 3 unidades o menos quedaba como «sin cambios» al propagar, porque la ronda compara con esa tolerancia. Ahora se escribe directo en la hoja y se verifica con tolerancia de 1.
+- Sin efecto en otras fuentes hasta que corran `mise run gris`. `config.py` añade `GRIS_EXCLUIR = {}`.
+
 ## 2027-01-01 — QA del gris
 
 - `mise run gris` (`scripts/20_gris.py`, con `scripts/gris_propuestas.py`): mide glifo a glifo lo que hace disparejo el gris aunque las líneas estén bien. Revisa alturas por forma (plana, redonda, punta), anchos por grupo, astas, sobrepeso de curvas, filetes, barras, contraformas, gris de letra frente a las familias de referencia, manchas con la imagen desenfocada y nodos en los extremos. Cada hallazgo trae su propuesta y queda en `proofs/gris/pruebas.md`, con la imagen antes/después y una casilla.

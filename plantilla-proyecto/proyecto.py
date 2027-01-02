@@ -79,3 +79,4 @@ ESPACIADO = {}
 # AJUSTE_LADOS = {"a": (10, -24)}   # propuesta de `mise run micro-espaciado`, sobre ESPACIADO
 # MICRO = {"cuerpo_pt": 8}          # solo los umbrales que cambian
 # GRIS = {"asta": .05}              # QA del gris (pipeline/docs/gris.md): solo los umbrales que cambian
+# GRIS_EXCLUIR = {"Regular": ["b:filete-arriba"], "*": ["F:asta"]}   # decisiones de diseño: la QA del gris no las aplica

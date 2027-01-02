@@ -26,7 +26,7 @@ Resumen del proceso. La versión completa, con metodología y bibliografía, est
 10. **Publicar** — familia completa con todos los glifos en TTF, OTF, WOFF2 y variable: `mise run publicar` (→ [publicar.md](publicar.md)).
 11. **Glifos clave** — en cada estilo calculado se corrigen 16 letras a mano y las demás las siguen: `hojas/claves/`, `mise run claves` (→ [claves.md](claves.md)).
 12. **Microtipografía** — ¿la familia forma buenos bloques de texto en papel y pantalla? Gris, blancos entre letras, justificado, cuerpos mínimos y prueba de lectura: `mise run micro` → `proofs/microtipografia/` (→ [microtipografia.md](microtipografia.md)). Sin pasarla no se lanza.
-13. **QA del gris** — ¿las letras tienen el mismo gris aunque sus líneas estén bien? Alturas por forma, anchos, astas, curvas, filetes, barras, contraformas y manchas, glifo a glifo, con la corrección propuesta. Se aplica solo lo que la diseñadora confirma en `proofs/gris/pruebas.md`: `mise run gris` y `mise run gris-aplicar` (→ [gris.md](gris.md)).
+13. **QA del gris** — ¿las letras tienen el mismo gris aunque sus líneas estén bien? Alturas por forma, anchos, astas, curvas, filetes, barras, contraformas y manchas, glifo a glifo, con la corrección propuesta. Las correcciones automáticas se aplican solas; lo demás queda en una ronda a mano: `mise run gris` (→ [gris.md](gris.md)).
 14. **QA de lanzamiento (última compuerta)** — ¿la familia está lista para otros? Glifos, sistemas, brief, accesibilidad, idiomas y entrega: `mise run lanzamiento` → `proofs/lanzamiento.md`. El código que la genera lo revisan DeepSeek y Claude en el PR (→ [qa.md](qa.md)).
 
 ## Bibliografía principal

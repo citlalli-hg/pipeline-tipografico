@@ -148,12 +148,12 @@ description = "Informe de microtipografía; termina con error si algo falla"
 run = "python pipeline/scripts/17_microtipografia.py medir --estricto"
 
 [gris]
-description = "QA del gris: mide glifo a glifo y propone correcciones en proofs/gris/pruebas.md; ej.: mise run gris -- Regular Bold"
+description = "QA del gris: aplica las correcciones automáticas a las hojas y deja lo demás en una ronda a mano; ej.: mise run gris -- Regular Bold"
 run = "python pipeline/scripts/20_gris.py"
 
-[gris-aplicar]
-description = "Aplica lo marcado [x] en proofs/gris/pruebas.md: automáticas a sus hojas, notas a una ronda a mano (--simular)"
-run = "python pipeline/scripts/20_gris.py aplicar"
+[gris-simular]
+description = "QA del gris sin tocar hojas: informe y muestra de lo que se aplicaría"
+run = "python pipeline/scripts/20_gris.py --simular"
 
 [lanzamiento]
 description = "QA de lanzamiento: glifos, sistemas, brief, accesibilidad e idiomas (proofs/lanzamiento.md y .html)"

@@ -140,6 +140,8 @@ MICRO = {
 AJUSTE_LADOS = {}
 # QA del gris (20_gris.py, docs/gris.md): umbrales que cambian; los demás, los del script.
 GRIS = {}
+# Propuestas de la QA del gris que son decisión de diseño y no se aplican: {"Regular": ["b:filete-arriba"], "*": [...]}.
+GRIS_EXCLUIR = {}
 
 # Texto para el PDF de pruebas
 TEXTO_PRUEBAS = ("La tipografía nace del trazo, del ritmo y del blanco entre las letras. "
