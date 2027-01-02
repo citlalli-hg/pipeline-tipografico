@@ -398,7 +398,7 @@ def revisar(m, gm):
         if (v > max(q) or v < min(q)) and abs(v - med) > max(UMBRAL["letra"], d / 2):
             poner(c, "gris", f"{'más oscura' if v > med else 'más clara'} de lo habitual: {v:+.0f} % frente a la media "
                   f"(en las referencias: {min(q):+.0f} a {max(q):+.0f} %) → {'aligerar' if v > med else 'oscurecer'} "
-                  f"≈{abs(v - med):.0f} % de tinta; medir otra vez tras las automáticas")
+                  f"≈{abs(v - med):.0f} % de tinta")
     for caja_ in (MIN, MAY):
         v = {c: gm[c] for c in caja_ if c in gm}
         if not v:
@@ -408,7 +408,7 @@ def revisar(m, gm):
             d = x["tinta"] / mt - 1
             if caja_ == MAY and abs(d) > UMBRAL["tinta_may"]:
                 poner(c, "gris", f"{'más oscura' if d > 0 else 'más clara'} que la media de las mayúsculas: {100 * d:+.0f} % "
-                      "de tinta (orientativo: no hay referencias de mayúsculas)")
+                      "de tinta (orientativo)")
             p = x["pico"] / mp - 1
             if p > UMBRAL["mancha"]:
                 poner(c, "mancha", f"pico de negro {100 * p:+.0f} % sobre la media → abrir las uniones "
